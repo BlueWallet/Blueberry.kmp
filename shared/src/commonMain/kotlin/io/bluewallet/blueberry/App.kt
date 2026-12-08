@@ -20,11 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import io.bluewallet.blueberry.boot.AppearancePreference
 import io.bluewallet.blueberry.boot.OnboardingGate
+import io.bluewallet.blueberry.boot.applySaveLogs
 import io.bluewallet.blueberry.boot.applyTorDirectRelay
 import io.bluewallet.blueberry.boot.deleteSqliteDatabaseFiles
 import io.bluewallet.blueberry.boot.inspectSyncFromYear
 import io.bluewallet.blueberry.boot.loadAlwaysShowSyncProgress
 import io.bluewallet.blueberry.boot.loadAppearance
+import io.bluewallet.blueberry.boot.loadSaveLogs
 import io.bluewallet.blueberry.boot.loadTorDirectRelay
 import io.bluewallet.blueberry.boot.loadTorWarmUp
 import io.bluewallet.blueberry.boot.resolveDarkTheme
@@ -102,6 +104,7 @@ fun App(databasePath: String) {
                 // Before the warm-up, so it bootstraps the saved route; switches the live
                 // connection over if another database chose differently.
                 applyTorDirectRelay(loadTorDirectRelay(db))
+                applySaveLogs(databasePath, loadSaveLogs(db))
                 if (loadTorWarmUp(db)) startTorWarmUp()
             }
             var alwaysShowSync by remember(databasePath, session) {
@@ -164,6 +167,7 @@ fun App(databasePath: String) {
                                             withContext(Dispatchers.Default) { peers.stop() }
                                             opened.close()
                                             withContext(Dispatchers.Default) {
+                                                applySaveLogs(databasePath, enabled = false)
                                                 deleteSqliteDatabaseFiles(databasePath)
                                             }
                                         } finally {

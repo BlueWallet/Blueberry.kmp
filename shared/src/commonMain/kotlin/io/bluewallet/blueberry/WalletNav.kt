@@ -260,6 +260,7 @@ internal fun WalletNavHost(
                     onBack = backFrom(entry),
                     onOpenSecret = { navController.navigate(SecretRoute) { launchSingleTop = true } },
                     onOpenAbout = { navController.navigate(AboutRoute) { launchSingleTop = true } },
+                    databasePath = databasePath,
                 )
             }
             composable<SecretRoute> { entry ->

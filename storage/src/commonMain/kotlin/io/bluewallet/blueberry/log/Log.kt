@@ -2,16 +2,23 @@
 
 package io.bluewallet.blueberry.log
 
+import kotlin.concurrent.Volatile
+
 internal var logWriter: (String) -> Unit = ::println
+
+@Volatile
+private var logFileAppend: ((String) -> Unit)? = null
+
+/** While set, each printed line is also handed to the support-file sink. */
+fun setLogFileAppend(append: ((String) -> Unit)?) {
+    logFileAppend = append
+}
 
 fun log(
     scope: String,
     message: String,
 ) {
-    try {
-        logWriter("blueberry[$scope] $message")
-    } catch (_: Throwable) {
-    }
+    emit("blueberry[$scope] $message")
 }
 
 fun logError(
@@ -19,21 +26,36 @@ fun logError(
     message: String,
     err: Throwable? = null,
 ) {
-    try {
+    val line =
         if (err == null) {
-            logWriter("blueberry[$scope] ERROR $message")
+            "blueberry[$scope] ERROR $message"
         } else {
-            logWriter("blueberry[$scope] ERROR $message: ${safeDetail(err)}")
-            try {
-                err.printStackTrace()
-            } catch (_: Throwable) {
-            }
+            "blueberry[$scope] ERROR $message: ${safeDetail(err)}"
         }
-    } catch (_: Throwable) {
+    emit(line)
+    err?.let { throwable ->
+        try {
+            throwable.printStackTrace()
+        } catch (_: Throwable) {
+            // A broken stack dump must not take down the caller.
+        }
     }
 }
 
-private fun safeDetail(err: Throwable): String {
+private fun emit(line: String) {
+    try {
+        logWriter(line)
+    } catch (_: Throwable) {
+        // Logging must not take down the caller.
+    }
+    try {
+        logFileAppend?.invoke(line)
+    } catch (_: Throwable) {
+        // A broken file sink must not take down the caller.
+    }
+}
+
+internal fun safeDetail(err: Throwable): String {
     val message =
         try {
             err.message
