@@ -7,7 +7,7 @@ import io.bluewallet.blueberry.bus.ModuleStatusPayload
 import io.bluewallet.blueberry.bus.SyncCatchupPayload
 import io.bluewallet.blueberry.bus.SyncIdlePayload
 import io.bluewallet.blueberry.headers.nowMillis
-import io.bluewallet.blueberry.peers.log
+import io.bluewallet.blueberry.log.log
 import io.bluewallet.blueberry.peers.modules.Module
 import io.bluewallet.blueberry.peers.modules.ModuleContext
 import io.bluewallet.blueberry.peers.modules.detachLoop

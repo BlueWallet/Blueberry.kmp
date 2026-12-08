@@ -8,11 +8,11 @@ import io.bluewallet.blueberry.bus.ModuleStatusPayload
 import io.bluewallet.blueberry.bus.PeerSocketKind
 import io.bluewallet.blueberry.bus.PeersSocketsPayload
 import io.bluewallet.blueberry.bus.PeersUpdatedPayload
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import io.bluewallet.blueberry.peers.Config
 import io.bluewallet.blueberry.peers.currentTimeMillis
 import io.bluewallet.blueberry.peers.loadBlocksPerPeer
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
 import io.bluewallet.blueberry.peers.net.MAINNET_DNS_SEEDS
 import io.bluewallet.blueberry.peers.net.PeerCandidate
 import io.bluewallet.blueberry.peers.net.PlatformNet

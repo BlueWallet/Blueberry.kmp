@@ -1,6 +1,7 @@
 package io.bluewallet.blueberry
 
 import io.bluewallet.blueberry.headers.nowMillis
+import io.bluewallet.blueberry.log.log
 import io.bluewallet.echalote.Abort
 import io.bluewallet.echalote.Echalote
 import io.bluewallet.echalote.FetchProgressListener
@@ -68,10 +69,10 @@ suspend fun checkTorExit(
                 )
             }
             val elapsed = formatTorCheckElapsed(nowMs() - started)
-            println("TORCHECK done ok elapsed=$elapsed attempt=$attempt")
+            log("torcheck", "TORCHECK done ok elapsed=$elapsed attempt=$attempt")
             return listOf("ok", elapsed)
         } catch (err: Throwable) {
-            println("TORCHECK fail attempt=$attempt ${err.message}")
+            log("torcheck", "TORCHECK fail attempt=$attempt ${err.message}")
             lastError = err
             if (nowMs() >= deadline) break
             if (backoffMs > 0L) delayMs(backoffMs)
@@ -95,9 +96,9 @@ suspend fun fetchTorCheckIp(
                 abort.abort(Exception("timed out"))
             }
         try {
-            println("TORCHECK fetch-start url=$TOR_CHECK_URL remaining=$remainingMs budget=$budget")
+            log("torcheck", "TORCHECK fetch-start url=$TOR_CHECK_URL remaining=$remainingMs budget=$budget")
             val res = Echalote.fetch(TOR_CHECK_URL, abort, onProgress = onProgress)
-            println("TORCHECK http status=${res.status} bytes=${res.body.size}")
+            log("torcheck", "TORCHECK http status=${res.status} bytes=${res.body.size}")
             parseTorCheckResponse(res.status, res.body)
         } finally {
             timer.cancel()

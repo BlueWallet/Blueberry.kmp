@@ -11,9 +11,9 @@ import io.bluewallet.blueberry.bus.PeerSocketKind
 import io.bluewallet.blueberry.bus.PeersSocketsPayload
 import io.bluewallet.blueberry.headers.internalHexToDisplayHex
 import io.bluewallet.blueberry.headers.nowMillis
+import io.bluewallet.blueberry.log.log
 import io.bluewallet.blueberry.peers.Config
 import io.bluewallet.blueberry.peers.loadBlocksPerPeer
-import io.bluewallet.blueberry.peers.log
 import io.bluewallet.blueberry.peers.modules.Module
 import io.bluewallet.blueberry.peers.modules.ModuleContext
 import io.bluewallet.blueberry.peers.modules.detachLoop

@@ -6,14 +6,14 @@ import io.bluewallet.blueberry.bus.ModuleStatus
 import io.bluewallet.blueberry.bus.ModuleStatusPayload
 import io.bluewallet.blueberry.bus.WalletTxsPayload
 import io.bluewallet.blueberry.headers.nowMillis
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import io.bluewallet.blueberry.parse.TxRow
 import io.bluewallet.blueberry.parse.buildUtxoMap
 import io.bluewallet.blueberry.parse.decodeBlockTxs
 import io.bluewallet.blueberry.parse.extractWatchTxs
 import io.bluewallet.blueberry.parse.netDeltasForTxs
 import io.bluewallet.blueberry.parse.usedWatchIndexes
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
 import io.bluewallet.blueberry.peers.modules.Module
 import io.bluewallet.blueberry.peers.modules.ModuleContext
 import io.bluewallet.blueberry.peers.modules.detachLoop

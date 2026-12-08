@@ -18,8 +18,8 @@ import io.bluewallet.bip324.equalBytes
 import io.bluewallet.bip324.hexToBytes
 import io.bluewallet.bip324.sha256d
 import io.bluewallet.bip324.transactionId
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import io.bluewallet.blueberry.peers.net.APP_NAME
 import io.bluewallet.blueberry.peers.net.APP_VERSION
 import kotlinx.coroutines.TimeoutCancellationException

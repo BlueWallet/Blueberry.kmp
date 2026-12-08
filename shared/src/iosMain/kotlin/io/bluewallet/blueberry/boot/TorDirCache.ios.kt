@@ -1,5 +1,6 @@
 package io.bluewallet.blueberry.boot
 
+import io.bluewallet.blueberry.log.logError
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
@@ -109,7 +110,7 @@ private fun excludeFromBackup(directory: String) {
                 .fileURLWithPath(directory, isDirectory = true)
                 .setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = err.ptr)
         // Not fatal: the cache still works, it is just included in backups.
-        if (!ok) println("TORDIR exclude-from-backup failed dir=$directory ${err.value?.localizedDescription}")
+        if (!ok) logError("tordir", "exclude-from-backup failed dir=$directory ${err.value?.localizedDescription}")
     }
 }
 

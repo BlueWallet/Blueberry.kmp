@@ -13,9 +13,9 @@ import io.bluewallet.blueberry.headers.BLUEBERRY_HEADER_CONSENSUS
 import io.bluewallet.blueberry.headers.TRUSTED_CHAIN_WINDOW
 import io.bluewallet.blueberry.headers.currentTimeMillis
 import io.bluewallet.blueberry.headers.trustedChainFromStored
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import io.bluewallet.blueberry.peers.Config
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
 import io.bluewallet.blueberry.peers.modules.Module
 import io.bluewallet.blueberry.peers.modules.ModuleContext
 import io.bluewallet.blueberry.peers.modules.detachLoop
