@@ -16,8 +16,8 @@ import io.bluewallet.blueberry.bus.ModuleStatusPayload
 import io.bluewallet.blueberry.bus.PeerSocketKind
 import io.bluewallet.blueberry.bus.PeersSocketsPayload
 import io.bluewallet.blueberry.filters.currentTimeMillis
+import io.bluewallet.blueberry.log.log
 import io.bluewallet.blueberry.peers.Config
-import io.bluewallet.blueberry.peers.log
 import io.bluewallet.blueberry.peers.modules.Module
 import io.bluewallet.blueberry.peers.modules.ModuleContext
 import io.bluewallet.blueberry.peers.modules.detachLoop

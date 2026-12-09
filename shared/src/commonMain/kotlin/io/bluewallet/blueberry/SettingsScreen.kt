@@ -69,6 +69,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenSecret: () -> Unit,
     onOpenAbout: () -> Unit,
+    databasePath: String,
 ) {
     var confirmClear by remember { mutableStateOf(false) }
     val alwaysShowSync = LocalAlwaysShowSync.current
@@ -118,6 +119,7 @@ fun SettingsScreen(
                     checked = alwaysShowSync,
                     onCheckedChange = onAlwaysShowSyncChange,
                 )
+                SaveLogsCard(db = db, databasePath = databasePath)
                 TorWarmUpCard(
                     checked = torWarmUp,
                     onCheckedChange = { on ->

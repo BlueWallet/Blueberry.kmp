@@ -3,7 +3,7 @@ package io.bluewallet.blueberry.peers.modules
 import io.bluewallet.blueberry.bus.Event
 import io.bluewallet.blueberry.bus.ModuleStatus
 import io.bluewallet.blueberry.bus.ModuleStatusPayload
-import io.bluewallet.blueberry.peers.logError
+import io.bluewallet.blueberry.log.logError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 

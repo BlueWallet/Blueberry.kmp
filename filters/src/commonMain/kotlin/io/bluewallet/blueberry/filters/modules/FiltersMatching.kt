@@ -11,8 +11,8 @@ import io.bluewallet.blueberry.filters.match.MATCH_FILTER_BATCH_SIZE
 import io.bluewallet.blueberry.filters.match.MatchScanCallbacks
 import io.bluewallet.blueberry.filters.match.MatchScanOptions
 import io.bluewallet.blueberry.filters.match.scanFiltersForMatches
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import io.bluewallet.blueberry.peers.modules.Module
 import io.bluewallet.blueberry.peers.modules.ModuleContext
 import io.bluewallet.blueberry.peers.modules.detachLoop

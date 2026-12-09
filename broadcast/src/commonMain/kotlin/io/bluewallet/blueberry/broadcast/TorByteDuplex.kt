@@ -1,8 +1,8 @@
 package io.bluewallet.blueberry.broadcast
 
 import io.bluewallet.bip324.ByteDuplex
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import io.bluewallet.echalote.Abort
 import io.bluewallet.echalote.Echalote
 import io.bluewallet.echalote.ExitDialerOptions

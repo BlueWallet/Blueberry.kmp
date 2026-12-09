@@ -3,6 +3,7 @@ package io.bluewallet.blueberry
 import androidx.compose.ui.uikit.ComposeUIViewControllerDelegate
 import androidx.compose.ui.window.ComposeUIViewController
 import io.bluewallet.blueberry.boot.blueberrySqlitePath
+import io.bluewallet.blueberry.boot.installLogShareHost
 import io.bluewallet.blueberry.boot.installTorDirCache
 import io.bluewallet.blueberry.ui.iosPreferredStatusBarStyle
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -23,7 +24,7 @@ fun MainViewController() =
             },
         ) {
             App(databasePath = databasePath)
-        }
+        }.also { installLogShareHost(it) }
     }
 
 @OptIn(ExperimentalForeignApi::class)

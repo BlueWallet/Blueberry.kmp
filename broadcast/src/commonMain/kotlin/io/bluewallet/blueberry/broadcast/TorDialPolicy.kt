@@ -1,7 +1,7 @@
 package io.bluewallet.blueberry.broadcast
 
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive

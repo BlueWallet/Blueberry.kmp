@@ -2,6 +2,7 @@ package io.bluewallet.blueberry.boot
 
 import io.bluewallet.blueberry.TOR_CHECK_URL
 import io.bluewallet.blueberry.headers.nowMillis
+import io.bluewallet.blueberry.log.log
 import io.bluewallet.blueberry.storage.Database
 import io.bluewallet.echalote.Echalote
 import kotlinx.coroutines.CancellationException
@@ -106,16 +107,16 @@ fun startTorWarmUp(
     val job =
         warmUpScope.launch {
             val started = nowMillis()
-            println("TORWARMUP start at=$started url=$url")
+            log("torwarmup", "TORWARMUP start at=$started url=$url")
             try {
                 warmUp(url)
-                println("TORWARMUP done ms=${nowMillis() - started}")
+                log("torwarmup", "TORWARMUP done ms=${nowMillis() - started}")
             } catch (e: CancellationException) {
                 throw e
             } catch (expected: Exception) {
                 // Best effort: any network or Tor failure here just means the first real request
                 // bootstraps instead. Errors (OOM etc.) are not caught.
-                println("TORWARMUP fail ms=${nowMillis() - started} ${expected.message}")
+                log("torwarmup", "TORWARMUP fail ms=${nowMillis() - started} ${expected.message}")
             }
         }
     warmUpJob = job

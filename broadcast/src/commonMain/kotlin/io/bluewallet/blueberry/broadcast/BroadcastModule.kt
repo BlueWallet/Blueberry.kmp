@@ -15,8 +15,8 @@ import io.bluewallet.blueberry.bus.Event
 import io.bluewallet.blueberry.bus.ModuleStatus
 import io.bluewallet.blueberry.bus.ModuleStatusPayload
 import io.bluewallet.blueberry.headers.internalHexToDisplayHex
-import io.bluewallet.blueberry.peers.log
-import io.bluewallet.blueberry.peers.logError
+import io.bluewallet.blueberry.log.log
+import io.bluewallet.blueberry.log.logError
 import io.bluewallet.blueberry.peers.modules.Module
 import io.bluewallet.blueberry.peers.modules.ModuleContext
 import io.bluewallet.blueberry.peers.net.APP_NAME
