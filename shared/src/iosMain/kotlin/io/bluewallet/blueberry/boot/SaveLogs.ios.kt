@@ -2,19 +2,23 @@ package io.bluewallet.blueberry.boot
 
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.ULongVar
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSData
 import platform.Foundation.NSDataWritingAtomic
+import platform.Foundation.NSError
 import platform.Foundation.NSFileHandle
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
-import platform.Foundation.closeFile
 import platform.Foundation.create
 import platform.Foundation.fileHandleForWritingAtPath
-import platform.Foundation.seekToEndOfFile
-import platform.Foundation.synchronizeFile
 import platform.Foundation.writeData
 import platform.Foundation.writeToFile
 import platform.UIKit.UIActivityViewController
@@ -35,21 +39,30 @@ internal actual fun appendLogBytes(
         fm.createFileAtPath(path, contents = null, attributes = null)
     }
     val handle = NSFileHandle.fileHandleForWritingAtPath(path) ?: return
-    try {
-        handle.seekToEndOfFile()
-        if (bytes.isNotEmpty()) {
-            bytes.usePinned { pinned ->
-                val data =
-                    NSData.create(
-                        bytes = pinned.addressOf(0),
-                        length = bytes.size.toULong(),
-                    )
-                handle.writeData(data, error = null)
+    memScoped {
+        val err = alloc<ObjCObjectVar<NSError?>>()
+        val offset = alloc<ULongVar>()
+        try {
+            handle.seekToEndReturningOffset(offset.ptr, err.ptr)
+            if (err.value != null) error("log seek failed: ${err.value?.localizedDescription}")
+            if (bytes.isNotEmpty()) {
+                bytes.usePinned { pinned ->
+                    val data =
+                        NSData.create(
+                            bytes = pinned.addressOf(0),
+                            length = bytes.size.toULong(),
+                        )
+                    if (!handle.writeData(data, err.ptr)) {
+                        error("log write failed: ${err.value?.localizedDescription}")
+                    }
+                }
             }
+            if (!handle.synchronizeAndReturnError(err.ptr)) {
+                error("log sync failed: ${err.value?.localizedDescription}")
+            }
+        } finally {
+            handle.closeAndReturnError(err.ptr)
         }
-        handle.synchronizeFile()
-    } finally {
-        handle.closeFile()
     }
 }
 

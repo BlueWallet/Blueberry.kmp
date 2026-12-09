@@ -46,9 +46,16 @@ fun applySaveLogs(
         activeSink = null
         setLogFileAppend(null)
         sink?.close()
-        deleteFileIfExists(path)
+        try {
+            deleteFileIfExists(path)
+        } catch (_: Throwable) {
+            // A stuck log file must not block the switch or a wallet wipe.
+        }
         return
     }
+    val previous = activeSink
+    setLogFileAppend(null)
+    previous?.close()
     val sink = logFileSink(path)
     activeSink = sink
     setLogFileAppend { line -> activeSink?.append(line) }
