@@ -16,3 +16,6 @@
 [submodule "vendor/qr.kmp"]
 	path = vendor/qr.kmp
 	url = https://github.com/GladosBlueWallet/qr.kmp.git
+[submodule "vendor/perseverus-sdk"]
+	path = vendor/perseverus-sdk
+	url = https://github.com/vazertuche105/perseverus-sdk

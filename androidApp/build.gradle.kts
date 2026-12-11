@@ -52,6 +52,10 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        // JNA (for Perseverus) ships these ABIs too; no supported device uses them.
+        jniLibs {
+            excludes += setOf("lib/armeabi/**", "lib/mips/**", "lib/mips64/**")
+        }
     }
     buildTypes {
         release {

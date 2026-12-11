@@ -73,10 +73,12 @@ kotlin {
             implementation(libs.androidx.camera.camera2)
             implementation(libs.androidx.camera.lifecycle)
             implementation(libs.androidx.camera.view)
+            implementation(project(":perseverus"))
         }
         jvmMain.dependencies {
             implementation(libs.webcam.capture)
             implementation(libs.slf4j.nop)
+            implementation(project(":perseverus"))
         }
         commonMain {
             kotlin.srcDir(layout.buildDirectory.dir("generated/buildSecrets/kotlin"))
@@ -126,6 +128,8 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.secp256k1.jni.jvm)
+            // The Android JNA aar has no libjnidispatch for the host JVM; the desktop jar does.
+            implementation(libs.jna)
             implementation(libs.sqldelight.sqlite.driver)
             implementation(libs.sqlite.jdbc)
         }
@@ -266,4 +270,14 @@ tasks
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+// The host JVM can't load the Android .so files, so host tests load the desktop Perseverus libraries instead.
+// JNA skips the folders that don't exist or hold another OS's library.
+tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
+    val desktopLibs = listOf("linux-x86-64", "darwin-aarch64", "darwin-x86-64", "win32-x86-64")
+    systemProperty(
+        "jna.library.path",
+        desktopLibs.joinToString(File.pathSeparator) { rootProject.file("perseverus/src/jvmMain/resources/$it").path },
+    )
 }

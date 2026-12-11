@@ -46,6 +46,7 @@ fun vendorLibraryStatus(): List<String> {
                 } catch (_: ImageTooSmallException) {
                 }
             },
+            perseverusStatusLine(),
         )
     return if (errors.isEmpty()) listOf("ok") else errors
 }
@@ -59,4 +60,14 @@ internal fun vendorStatusLine(
         null
     } catch (error: Exception) {
         "$name: ${error.message ?: error.toString()}"
+    }
+
+// Catches Throwable, not Exception: a missing native library is an UnsatisfiedLinkError.
+@Suppress("TooGenericExceptionCaught")
+internal fun perseverusStatusLine(block: () -> Unit = ::checkPerseverus): String? =
+    try {
+        block()
+        null
+    } catch (error: Throwable) {
+        "perseverus: ${error.message ?: error.toString()}"
     }
