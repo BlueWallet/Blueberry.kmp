@@ -1,0 +1,4 @@
+# Gobley's C header for the UniFFI scaffolding, plus the Rust staticlib from scripts/perseverus-regen.sh ios.
+headers = perseverus_sdk.h
+package = perseverus_sdk.cinterop
+staticLibraries = libperseverus_sdk.a

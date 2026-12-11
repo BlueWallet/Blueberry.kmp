@@ -75,6 +75,9 @@ kotlin {
             implementation(libs.androidx.camera.view)
             implementation(project(":perseverus"))
         }
+        iosMain.dependencies {
+            implementation(project(":perseverus"))
+        }
         jvmMain.dependencies {
             implementation(libs.webcam.capture)
             implementation(libs.slf4j.nop)
