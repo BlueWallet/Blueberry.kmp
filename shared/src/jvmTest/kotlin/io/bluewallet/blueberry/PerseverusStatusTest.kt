@@ -23,9 +23,9 @@ class PerseverusStatusTest {
     }
 
     @Test
-    fun checkPerseverus_leaves_an_intact_proving_key_in_the_temp_dir() {
+    fun checkPerseverus_leaves_an_intact_proving_key_in_the_wallet_data_dir() {
         assumeFalse("the macOS libraries are not committed", System.getProperty("os.name").startsWith("Mac"))
-        val key = File(System.getProperty("java.io.tmpdir"), "perseverus/pk.bin")
+        val key = File("blueberry.data/perseverus/pk.bin")
         key.delete()
         checkPerseverus()
         val sha = MessageDigest.getInstance("SHA-256").digest(key.readBytes()).joinToString("") { "%02x".format(it) }

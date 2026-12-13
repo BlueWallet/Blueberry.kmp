@@ -6,5 +6,6 @@ import java.io.File
 
 internal actual fun checkPerseverus() {
     minDecoysPerInput()
-    ensureProvingKey(File(System.getProperty("java.io.tmpdir"), "perseverus").path)
+    // blueberry.data is the wallet data directory desktopApp main opens; java.io.tmpdir (/tmp) can be planted by another user.
+    ensureProvingKey(File("blueberry.data", "perseverus").path)
 }
