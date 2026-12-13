@@ -50,6 +50,11 @@ kotlin {
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.jniLibs?.addStaticSourceDirectory("prebuilt/jniLibs")
+        // Fail the build instead of silently shipping an APK without the native libraries.
+        val jniLibs = requireNotNull(variant.sources.jniLibs) { "the Android variant has no jniLibs source set" }
+        jniLibs.addStaticSourceDirectory("prebuilt/jniLibs")
     }
 }
+
+// PrebuiltLibrariesTest reads these files, so a change to them must rerun it.
+tasks.named("jvmTest") { inputs.dir("prebuilt/jniLibs") }

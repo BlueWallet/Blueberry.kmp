@@ -273,6 +273,7 @@ dependencies {
 }
 
 // The host JVM can't load the Android .so files, so host tests load the desktop Perseverus libraries instead.
+// The Android images are checked by :perseverus PrebuiltLibrariesTest (ABI per folder) and on an emulator.
 // JNA skips the folders that don't exist or hold another OS's library.
 tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
     val desktopLibs = listOf("linux-x86-64", "darwin-aarch64", "darwin-x86-64", "win32-x86-64")
