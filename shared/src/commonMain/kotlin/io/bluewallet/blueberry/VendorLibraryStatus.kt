@@ -6,9 +6,14 @@ import io.bluewallet.bip324.Networks
 import io.bluewallet.blueberry.storage.createSqliteDatabase
 import io.bluewallet.echalote.Echalote
 import io.bluewallet.headers.MAINNET_HEADER_CONSENSUS
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import qr.ImageTooSmallException
 import qr.QRDecoder
 import kotlin.random.Random
+
+/** Runs the diagnostics off the caller's thread: the first run loads native libraries. */
+suspend fun runVendorLibraryStatus(status: () -> List<String> = ::vendorLibraryStatus): List<String> = withContext(Dispatchers.Default) { status() }
 
 fun vendorLibraryStatus(): List<String> {
     val errors =

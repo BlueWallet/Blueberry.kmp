@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ClickMeContent() {
     var vendorResult by remember { mutableStateOf<List<String>?>(null) }
+    var vendorBusy by remember { mutableStateOf(false) }
     var torResult by remember { mutableStateOf<List<String>?>(null) }
     var torBusy by remember { mutableStateOf(false) }
     var torStage by remember { mutableStateOf<String?>(null) }
@@ -39,8 +40,17 @@ fun ClickMeContent() {
     Column(verticalArrangement = Arrangement.spacedBy(BwSpace.Gap)) {
         SettingsActionRow(
             result = vendorResult,
-            buttonText = "Run self-diagnostics",
-            onClick = { vendorResult = vendorLibraryStatus() },
+            busy = vendorBusy,
+            buttonText = if (vendorBusy) "Running…" else "Run self-diagnostics",
+            onClick = {
+                if (vendorBusy) return@SettingsActionRow
+                vendorBusy = true
+                vendorResult = null
+                scope.launch {
+                    vendorResult = runVendorLibraryStatus()
+                    vendorBusy = false
+                }
+            },
         )
         SettingsActionRow(
             result = torResult,
