@@ -32,6 +32,13 @@ kotlin {
         }
     }
     sourceSets {
+        commonMain.dependencies {
+            implementation(libs.echalote)
+            implementation(libs.kotlinx.coroutines.core)
+        }
+        jvmTest.dependencies {
+            implementation(libs.kotlin.testJunit)
+        }
         androidMain.dependencies {
             implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
         }
