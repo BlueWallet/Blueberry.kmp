@@ -54,7 +54,11 @@ case "${1:-}" in
   linux) build x86_64-unknown-linux-gnu linux-x86-64 libperseverus_sdk.so ;;
   windows)
     # The linker would stamp the build time into the DLL, and its symbol table holds the build path and a random temp dir.
-    build x86_64-pc-windows-gnu win32-x86-64 perseverus_sdk.dll "-C link-arg=-Wl,--no-insert-timestamp -C link-arg=-Wl,--strip-all"
+    # Built here, but copied into the tree only after the bindings check below.
+    rustup target add x86_64-pc-windows-gnu
+    (cd "$SDK" && RUSTFLAGS="$REMAP -C link-arg=-Wl,--no-insert-timestamp -C link-arg=-Wl,--strip-all" \
+      cargo build --release --locked -p perseverus-sdk --lib --target x86_64-pc-windows-gnu)
+    windows_dll="$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/perseverus_sdk.dll"
     # The stripped DLL has no symbols for the binding generator, so use an unstripped host build of the same commit
     # and only check the committed bindings against it.
     host=$(rustc +"$RUSTUP_TOOLCHAIN" -vV | sed -n 's/^host: //p')
@@ -90,6 +94,10 @@ if [ "$1" = windows ]; then
 else
   mkdir -p "$GEN/com/btcmedusa/perseverus"
   cp "$generated" "$GEN/com/btcmedusa/perseverus/"
+fi
+if [ "$1" = windows ]; then
+  mkdir -p "$RES/win32-x86-64"
+  cp "$windows_dll" "$RES/win32-x86-64/perseverus_sdk.dll"
 fi
 
 sum() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi; }
