@@ -55,6 +55,15 @@ case "${1:-}" in
   windows)
     # The linker would stamp the build time into the DLL, and its symbol table holds the build path and a random temp dir.
     build x86_64-pc-windows-gnu win32-x86-64 perseverus_sdk.dll "-C link-arg=-Wl,--no-insert-timestamp -C link-arg=-Wl,--strip-all"
+    # The stripped DLL has no symbols for the binding generator, so use an unstripped host build of the same commit
+    # and only check the committed bindings against it.
+    host=$(rustc +"$RUSTUP_TOOLCHAIN" -vV | sed -n 's/^host: //p')
+    (cd "$SDK" && RUSTFLAGS="$REMAP" cargo build --release --locked -p perseverus-sdk --lib --target "$host")
+    case "$host" in
+      *windows*) LIB="$CARGO_TARGET_DIR/$host/release/perseverus_sdk.dll" ;;
+      *apple*) LIB="$CARGO_TARGET_DIR/$host/release/libperseverus_sdk.dylib" ;;
+      *) LIB="$CARGO_TARGET_DIR/$host/release/libperseverus_sdk.so" ;;
+    esac
     ;;
   macos)
     build x86_64-apple-darwin darwin-x86-64 libperseverus_sdk.dylib
@@ -67,14 +76,20 @@ case "${1:-}" in
 esac
 
 # Bindings and libraries must come from the same commit, so regenerate them every time.
-# The stripped Windows DLL has no symbols for the generator to read; the other platforms produce the same bindings.
-if [ "$1" != windows ]; then
-  tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' EXIT
-  (cd "$SDK" && cargo run -q --locked -p perseverus-sdk --features bindgen --bin uniffi-bindgen -- \
-    generate --library "$LIB" --language kotlin --no-format --out-dir "$tmp")
+# The Windows run only checks them (see above): it must not bless a DLL next to bindings of another commit.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+(cd "$SDK" && cargo run -q --locked -p perseverus-sdk --features bindgen --bin uniffi-bindgen -- \
+  generate --library "$LIB" --language kotlin --no-format --out-dir "$tmp")
+generated="$tmp/com/btcmedusa/perseverus/perseverus_sdk.kt"
+if [ "$1" = windows ]; then
+  cmp -s "$generated" "$GEN/com/btcmedusa/perseverus/perseverus_sdk.kt" || {
+    echo "error: the committed bindings do not match $SDK at $PIN; run this script for linux first" >&2
+    exit 1
+  }
+else
   mkdir -p "$GEN/com/btcmedusa/perseverus"
-  cp "$tmp/com/btcmedusa/perseverus/perseverus_sdk.kt" "$GEN/com/btcmedusa/perseverus/"
+  cp "$generated" "$GEN/com/btcmedusa/perseverus/"
 fi
 
 sum() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi; }
