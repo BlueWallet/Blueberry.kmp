@@ -93,6 +93,6 @@ else
 fi
 
 sum() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi; }
-(cd "$MOD" && find prebuilt src -type f \( -path 'prebuilt/*' -o -path 'src/jvmMain/resources/*' -o -path 'src/commonMain/kotlin/generated/*' \) \
+(cd "$MOD" && find prebuilt src -type f \( -path 'prebuilt/*' -o -path 'src/jvmMain/resources/*' -o -path 'src/commonMain/resources/*' -o -path 'src/commonMain/kotlin/generated/*' \) \
   | LC_ALL=C sort | while read -r f; do sum "$f"; done) > "$MOD/SHA256SUMS"
 echo "perseverus $1 ready; see $MOD/SHA256SUMS"

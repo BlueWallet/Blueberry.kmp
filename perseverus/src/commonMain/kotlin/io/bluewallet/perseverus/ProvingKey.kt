@@ -1,8 +1,6 @@
 package io.bluewallet.perseverus
 
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 /** SHA-256 of the bundled Groth16 proving key for spend circuit v11. */
@@ -19,7 +17,9 @@ fun ensureProvingKey(dir: String): String {
     target.parentFile.mkdirs()
     val tmp = File(dir, "pk.bin.tmp")
     tmp.writeBytes(bytes)
-    Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    // java.nio.file needs API 26 (minSdk is 24). renameTo is rename(2) on Android and Linux; Windows needs the target gone first.
+    target.delete()
+    check(tmp.renameTo(target)) { "could not move pk.bin into place" }
     return target.path
 }
 
