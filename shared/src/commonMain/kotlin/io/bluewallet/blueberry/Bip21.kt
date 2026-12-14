@@ -62,31 +62,22 @@ private fun queryParams(query: String): Map<String, String> {
 }
 
 private fun percentDecode(raw: String): String {
-    val bytes = ArrayList<Byte>()
-    var i = 0
-    while (i < raw.length) {
-        val c = raw[i]
-        when {
-            c == '+' -> {
-                bytes += ' '.code.toByte()
-                i++
-            }
-            c == '%' && i + 2 < raw.length -> {
-                val hi = raw[i + 1].digitToIntOrNull(16)
-                val lo = raw[i + 2].digitToIntOrNull(16)
-                if (hi != null && lo != null) {
-                    bytes += ((hi shl 4) + lo).toByte()
-                    i += 3
-                } else {
-                    bytes += c.code.toByte()
-                    i++
-                }
-            }
-            else -> {
-                bytes += c.code.toByte()
-                i++
+    // Decode escapes in place so literal Unicode and escaped bytes share one UTF-8 stream.
+    val bytes = raw.encodeToByteArray()
+    var read = 0
+    var written = 0
+    while (read < bytes.size) {
+        val byte = bytes[read++]
+        if (byte == '%'.code.toByte() && read + 1 < bytes.size) {
+            val hi = bytes[read].toInt().toChar().digitToIntOrNull(16)
+            val lo = bytes[read + 1].toInt().toChar().digitToIntOrNull(16)
+            if (hi != null && lo != null) {
+                bytes[written++] = ((hi shl 4) + lo).toByte()
+                read += 2
+                continue
             }
         }
+        bytes[written++] = if (byte == '+'.code.toByte()) ' '.code.toByte() else byte
     }
-    return bytes.toByteArray().decodeToString()
+    return bytes.decodeToString(endIndex = written)
 }

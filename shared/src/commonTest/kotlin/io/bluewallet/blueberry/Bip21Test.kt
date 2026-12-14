@@ -6,6 +6,14 @@ import kotlin.test.assertNull
 
 class Bip21Test {
     @Test
+    fun parseBip21_preserves_raw_and_escaped_unicode() {
+        val uri = "bitcoin:13HaCAB4jf7FYSZexJxoczyDDnutzZigjS?"
+        assertEquals("東京", parseBip21(uri + "label=東京")?.label)
+        assertEquals("東京", parseBip21(uri + "label=%E6%9D%B1%E4%BA%AC")?.label)
+        assertEquals("Café 東京 + 🫐", parseBip21(uri + "message=Café%20東京+%2B+🫐")?.label)
+    }
+
+    @Test
     fun parseBip21_reads_address_amount_and_label() {
         val uri =
             "bitcoin:bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu" +
