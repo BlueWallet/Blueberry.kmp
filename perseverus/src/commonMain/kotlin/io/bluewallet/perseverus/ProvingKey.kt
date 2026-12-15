@@ -9,8 +9,13 @@ const val PROVING_KEY_SHA256 = "2f59e8bde11819b583d117fc75f1be3c7902aba2eb67e643
 /** Size in bytes of the bundled proving key. */
 private const val PROVING_KEY_SIZE = 4394320L
 
+// One extraction at a time per process: all callers share the same pk.bin.tmp.
+private val extraction = Any()
+
 /** Writes the bundled pk.bin to [dir]/pk.bin unless an intact copy is already there, and returns its path. */
-fun ensureProvingKey(dir: String): String {
+fun ensureProvingKey(dir: String): String = synchronized(extraction) { extractProvingKey(dir) }
+
+private fun extractProvingKey(dir: String): String {
     val directory = File(dir)
     check(!isSymlink(directory)) { "proving key directory is a symlink" }
     check(directory.isDirectory || directory.mkdirs()) { "could not create the proving key directory" }

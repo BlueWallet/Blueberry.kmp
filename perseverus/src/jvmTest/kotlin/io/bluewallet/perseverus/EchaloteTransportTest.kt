@@ -6,6 +6,11 @@ import com.btcmedusa.perseverus.TransportRequest
 import io.bluewallet.echalote.Abort
 import io.bluewallet.echalote.StreamResponse
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import java.util.Collections
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -80,5 +85,38 @@ class EchaloteTransportTest {
         assertEquals(listOf("a"), closed)
         transport.close()
         assertEquals(setOf("a", "b", "c"), closed.toSet())
+    }
+
+    @Test
+    fun eight_threads_send_on_distinct_and_shared_tags_and_every_tag_is_closed_once() {
+        val closed = Collections.synchronizedList(mutableListOf<String>())
+        val ok = StreamResponse(200, "OK", emptyMap(), ByteArray(0))
+        val transport =
+            EchaloteTransport(
+                fetch = { _, _ ->
+                    delay(20)
+                    ok
+                },
+                closeIsolation = { closed += it },
+            )
+        val pool = Executors.newFixedThreadPool(8)
+        try {
+            val start = CyclicBarrier(8)
+            val sent =
+                (0 until 8).map { i ->
+                    pool.submit<Int> {
+                        start.await()
+                        repeat(3) { transport.send(request("t$i")) }
+                        transport.send(request("shared")).status.toInt()
+                    }
+                }
+            sent.forEach { assertEquals(200, it.get(30, TimeUnit.SECONDS)) }
+        } finally {
+            pool.shutdownNow()
+        }
+        assertEquals(emptyList(), closed.toList())
+        transport.close()
+        assertEquals((0 until 8).map { "t$it" }.toSet() + "shared", closed.toSet())
+        assertEquals(9, closed.size)
     }
 }

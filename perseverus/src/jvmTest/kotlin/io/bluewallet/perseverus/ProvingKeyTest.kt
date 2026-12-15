@@ -2,6 +2,9 @@ package io.bluewallet.perseverus
 
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -71,4 +74,28 @@ class ProvingKeyTest {
             assertEquals(size, key.length())
             assertTrue(sha256Hex(key.readBytes()) == PROVING_KEY_SHA256)
         }
+
+    @Test
+    fun concurrent_extractions_into_one_directory_all_succeed() {
+        val threads = 8
+        val pool = Executors.newFixedThreadPool(threads)
+        try {
+            repeat(10) {
+                withTempDir { dir ->
+                    val start = CyclicBarrier(threads)
+                    val results =
+                        (1..threads).map {
+                            pool.submit<String> {
+                                start.await()
+                                ensureProvingKey(dir.path)
+                            }
+                        }
+                    results.forEach { assertEquals(File(dir, "pk.bin").path, it.get(60, TimeUnit.SECONDS)) }
+                    assertEquals(PROVING_KEY_SHA256, sha256Hex(File(dir, "pk.bin").readBytes()))
+                }
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
 }

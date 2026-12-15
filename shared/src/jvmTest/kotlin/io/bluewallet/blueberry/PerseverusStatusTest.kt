@@ -1,7 +1,6 @@
 package io.bluewallet.blueberry
 
 import io.bluewallet.perseverus.PROVING_KEY_SHA256
-import org.junit.Assume.assumeFalse
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
@@ -17,14 +16,12 @@ class PerseverusStatusTest {
     }
 
     @Test
-    fun checkPerseverus_loads_the_bundled_library_off_macOS() {
-        assumeFalse("the macOS libraries are not committed", System.getProperty("os.name").startsWith("Mac"))
+    fun checkPerseverus_loads_the_bundled_library() {
         checkPerseverus()
     }
 
     @Test
     fun checkPerseverus_leaves_an_intact_proving_key_in_the_wallet_data_dir() {
-        assumeFalse("the macOS libraries are not committed", System.getProperty("os.name").startsWith("Mac"))
         val key = File("blueberry.data/perseverus/pk.bin")
         key.delete()
         checkPerseverus()

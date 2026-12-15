@@ -47,8 +47,11 @@ fun ClickMeContent() {
                 vendorBusy = true
                 vendorResult = null
                 scope.launch {
-                    vendorResult = runVendorLibraryStatus()
-                    vendorBusy = false
+                    try {
+                        vendorResult = runVendorLibraryStatus()
+                    } finally {
+                        vendorBusy = false
+                    }
                 }
             },
         )

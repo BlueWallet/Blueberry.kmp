@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
 }
 
-// The native libraries and the generated bindings are built by scripts/perseverus-regen.sh. Gradle never runs Rust.
+// The native libraries and the generated bindings are built by scripts/perseverus-fetch.sh. Gradle never runs Rust.
 kotlin {
     jvm()
     android {

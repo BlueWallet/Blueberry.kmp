@@ -9,6 +9,9 @@ import com.btcmedusa.perseverus.Transport
 import com.btcmedusa.perseverus.TransportCheck
 import com.btcmedusa.perseverus.TransportVerdict
 import com.btcmedusa.perseverus.checkTransport
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import java.net.URI
 import java.nio.file.Files
@@ -63,6 +66,75 @@ class PerseverusLiveTest {
         } finally {
             work.deleteRecursively()
             log("total ${(System.nanoTime() - started) / 1_000_000} ms")
+        }
+    }
+
+    /**
+     * Real Tor, no tokens: three checkTransport(8) runs, then two analyses at once through the async API.
+     * Needs PERSEVERUS_LIVE=1, PERSEVERUS_TIP and PERSEVERUS_COINS=txid:vout:height[:sats],...
+     * Use recent coins the server does not charge for; a coin it already covers stops at the token step, which counts as done.
+     */
+    @Test
+    fun repeated_transport_checks_and_concurrent_async_analyses() {
+        assumeTrue("set PERSEVERUS_LIVE=1 to run against real Tor", System.getenv("PERSEVERUS_LIVE") == "1")
+        val coins =
+            requireNotNull(System.getenv("PERSEVERUS_COINS")) { "set PERSEVERUS_COINS=txid:vout:height[:sats],..." }.split(",").map {
+                val c = it.split(":")
+                InputRef(c[0], c[1].toUInt(), c[2].toUInt(), c.getOrNull(3)?.toULong())
+            }
+        val tip = requireNotNull(System.getenv("PERSEVERUS_TIP")) { "set PERSEVERUS_TIP" }.toUInt()
+        val work = Files.createTempDirectory("perseverus-live").toFile()
+        val started = System.nanoTime()
+        try {
+            EchaloteTransport(fetch = ::loggedFetch).use { transport ->
+                repeat(3) { requirePassingCheck(transport, it + 1) }
+                val config =
+                    Config(
+                        endpoint = ENDPOINT,
+                        dataDir = work.resolve("data").path,
+                        transport = Transport.Custom(transport),
+                        expectedServerPubkey = null,
+                        provingKeyPath = ensureProvingKey(work.resolve("key").path),
+                    )
+                timed("connect") { Perseverus.connect(config) }.use { medusa ->
+                    analyzeAtOnce(medusa, coins, tip)
+                }
+                timed("close tags") { transport.close() }
+            }
+        } finally {
+            work.deleteRecursively()
+            log("total ${(System.nanoTime() - started) / 1_000_000} ms")
+        }
+    }
+
+    private fun requirePassingCheck(
+        transport: EchaloteTransport,
+        n: Int,
+    ) {
+        var check = timed("checkTransport(8) run $n") { checkTransport(ENDPOINT, transport, 8u) }
+        log(describe(check))
+        if (check.verdict == TransportVerdict.INCONCLUSIVE) {
+            check = timed("checkTransport(8) run $n retry") { checkTransport(ENDPOINT, transport, 8u) }
+            log(describe(check))
+        }
+        assertEquals(TransportVerdict.PASS, check.verdict, check.summary)
+    }
+
+    private fun analyzeAtOnce(
+        medusa: Perseverus,
+        coins: List<InputRef>,
+        tip: UInt,
+    ) {
+        val results =
+            timed("analyzeInputsAsync x${coins.size} at once") {
+                runBlocking {
+                    coins.map { coin -> async { runCatching { medusa.analyzeInputsAsync(listOf(coin), AnalyzeOptions(8u, tip)) } } }.awaitAll()
+                }
+            }
+        for (result in results) {
+            val error = result.exceptionOrNull()
+            log("analyzeInputsAsync -> " + (error?.let { "${it::class.simpleName}: ${it.message}" } ?: result.getOrNull().toString().take(300)))
+            assertTrue(error == null || error is PerseverusException.InsufficientTokens, "unexpected failure: $error")
         }
     }
 

@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 class VendorLibrariesTest {
     @Test
     fun vendorLibraryStatus_is_ok_when_every_unit_passes() {
-        assertEquals(listOf("ok"), vendorStatusExceptPerseverus())
+        assertEquals(listOf("ok"), vendorLibraryStatus())
     }
 
     @Test

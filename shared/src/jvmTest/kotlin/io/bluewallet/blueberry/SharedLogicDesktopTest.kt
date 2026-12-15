@@ -11,6 +11,6 @@ class SharedLogicDesktopTest {
 
     @Test
     fun vendorLibraryStatus_storage_kv_is_ok() {
-        assertEquals(listOf("ok"), vendorStatusExceptPerseverus())
+        assertEquals(listOf("ok"), vendorLibraryStatus())
     }
 }

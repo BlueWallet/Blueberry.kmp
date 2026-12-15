@@ -31,6 +31,13 @@ import java.nio.charset.CodingErrorAction
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 // This is a helper for safely working with byte buffers returned from the Rust code.
 // A rust-owned buffer is represented by its capacity, its current length, and a
@@ -768,6 +775,32 @@ internal open class UniffiVTableCallbackInterfacePerseverusTransport(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -796,28 +829,50 @@ internal interface UniffiLib : Library {
     ): Pointer
     fun uniffi_perseverus_sdk_fn_method_perseverus_add_purchase(`ptr`: Pointer,`purchaseId`: RustBuffer.ByValue,`plan`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    fun uniffi_perseverus_sdk_fn_method_perseverus_add_purchase_async(`ptr`: Pointer,`purchaseId`: RustBuffer.ByValue,`plan`: RustBuffer.ByValue,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_analyze_inputs(`ptr`: Pointer,`inputs`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_method_perseverus_analyze_inputs_async(`ptr`: Pointer,`inputs`: RustBuffer.ByValue,`options`: RustBuffer.ByValue,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_buy_tokens(`ptr`: Pointer,`method`: RustBuffer.ByValue,`plan`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_method_perseverus_buy_tokens_async(`ptr`: Pointer,`method`: RustBuffer.ByValue,`plan`: RustBuffer.ByValue,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_current_month(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
+    fun uniffi_perseverus_sdk_fn_method_perseverus_current_month_async(`ptr`: Pointer,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_forget_cached_grades(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    fun uniffi_perseverus_sdk_fn_method_perseverus_forget_cached_grades_async(`ptr`: Pointer,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_import_pack(`ptr`: Pointer,`blob`: RustBuffer.ByValue,`method`: RustBuffer.ByValue,`spent`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_method_perseverus_import_pack_async(`ptr`: Pointer,`blob`: RustBuffer.ByValue,`method`: RustBuffer.ByValue,`spent`: RustBuffer.ByValue,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_list_packs(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_method_perseverus_list_packs_async(`ptr`: Pointer,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_pending_purchases(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_method_perseverus_pending_purchases_async(`ptr`: Pointer,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_purchase_status(`ptr`: Pointer,`purchaseId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_method_perseverus_purchase_status_async(`ptr`: Pointer,`purchaseId`: RustBuffer.ByValue,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_redeem(`ptr`: Pointer,`purchaseId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_method_perseverus_redeem_async(`ptr`: Pointer,`purchaseId`: RustBuffer.ByValue,
+    ): Long
     fun uniffi_perseverus_sdk_fn_method_perseverus_server_pubkey(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_perseverus_sdk_fn_method_perseverus_token_balance(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
+    fun uniffi_perseverus_sdk_fn_method_perseverus_token_balance_async(`ptr`: Pointer,
+    ): Long
     fun uniffi_perseverus_sdk_fn_clone_perseverustransport(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Pointer
     fun uniffi_perseverus_sdk_fn_free_perseverustransport(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -828,6 +883,10 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_perseverus_sdk_fn_func_check_transport(`endpoint`: RustBuffer.ByValue,`transport`: Pointer,`circuits`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_perseverus_sdk_fn_func_check_transport_async(`endpoint`: RustBuffer.ByValue,`transport`: Pointer,`circuits`: Int,
+    ): Long
+    fun uniffi_perseverus_sdk_fn_func_connect_async(`config`: RustBuffer.ByValue,
+    ): Long
     fun uniffi_perseverus_sdk_fn_func_min_decoys_per_input(uniffi_out_err: UniffiRustCallStatus, 
     ): Int
     fun ffi_perseverus_sdk_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -944,31 +1003,57 @@ internal interface UniffiLib : Library {
     ): Unit
     fun uniffi_perseverus_sdk_checksum_func_check_transport(
     ): Short
+    fun uniffi_perseverus_sdk_checksum_func_check_transport_async(
+    ): Short
+    fun uniffi_perseverus_sdk_checksum_func_connect_async(
+    ): Short
     fun uniffi_perseverus_sdk_checksum_func_min_decoys_per_input(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_add_purchase(
     ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_add_purchase_async(
+    ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_analyze_inputs(
+    ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_analyze_inputs_async(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_buy_tokens(
     ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_buy_tokens_async(
+    ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_current_month(
+    ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_current_month_async(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_forget_cached_grades(
     ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_forget_cached_grades_async(
+    ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_import_pack(
+    ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_import_pack_async(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_list_packs(
     ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_list_packs_async(
+    ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_pending_purchases(
+    ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_pending_purchases_async(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_purchase_status(
     ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_purchase_status_async(
+    ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_redeem(
+    ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_redeem_async(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_server_pubkey(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverus_token_balance(
+    ): Short
+    fun uniffi_perseverus_sdk_checksum_method_perseverus_token_balance_async(
     ): Short
     fun uniffi_perseverus_sdk_checksum_method_perseverustransport_send(
     ): Short
@@ -991,7 +1076,13 @@ private fun uniffiCheckContractApiVersion(lib: UniffiLib) {
 
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: UniffiLib) {
-    if (lib.uniffi_perseverus_sdk_checksum_func_check_transport() != 17302.toShort()) {
+    if (lib.uniffi_perseverus_sdk_checksum_func_check_transport() != 60184.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_func_check_transport_async() != 26734.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_func_connect_async() != 10297.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_func_min_decoys_per_input() != 28353.toShort()) {
@@ -1000,37 +1091,70 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_add_purchase() != 5690.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_add_purchase_async() != 49106.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_analyze_inputs() != 26387.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_analyze_inputs_async() != 11433.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_buy_tokens() != 51389.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_buy_tokens_async() != 34564.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_current_month() != 44141.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_current_month_async() != 60280.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_forget_cached_grades() != 26906.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_forget_cached_grades_async() != 29971.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_import_pack() != 24537.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_import_pack_async() != 49648.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_list_packs() != 10399.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_list_packs_async() != 62754.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_pending_purchases() != 42008.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_pending_purchases_async() != 4126.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_purchase_status() != 20954.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_purchase_status_async() != 28211.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_redeem() != 16007.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_redeem_async() != 65273.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_server_pubkey() != 21715.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_token_balance() != 32795.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_perseverus_sdk_checksum_method_perseverus_token_balance_async() != 10955.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_perseverus_sdk_checksum_method_perseverustransport_send() != 21988.toShort()) {
@@ -1042,6 +1166,46 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
 }
 
 // Async support
+// Async return type handlers
+
+internal const val UNIFFI_RUST_FUTURE_POLL_READY = 0.toByte()
+internal const val UNIFFI_RUST_FUTURE_POLL_MAYBE_READY = 1.toByte()
+
+internal val uniffiContinuationHandleMap = UniffiHandleMap<CancellableContinuation<Byte>>()
+
+// FFI type for Rust future continuations
+internal object uniffiRustFutureContinuationCallbackImpl: UniffiRustFutureContinuationCallback {
+    override fun callback(data: Long, pollResult: Byte) {
+        uniffiContinuationHandleMap.remove(data).resume(pollResult)
+    }
+}
+
+internal suspend fun<T, F, E: kotlin.Exception> uniffiRustCallAsync(
+    rustFuture: Long,
+    pollFunc: (Long, UniffiRustFutureContinuationCallback, Long) -> Unit,
+    completeFunc: (Long, UniffiRustCallStatus) -> F,
+    freeFunc: (Long) -> Unit,
+    liftFunc: (F) -> T,
+    errorHandler: UniffiRustCallStatusErrorHandler<E>
+): T {
+    try {
+        do {
+            val pollResult = suspendCancellableCoroutine<Byte> { continuation ->
+                pollFunc(
+                    rustFuture,
+                    uniffiRustFutureContinuationCallbackImpl,
+                    uniffiContinuationHandleMap.insert(continuation)
+                )
+            }
+        } while (pollResult != UNIFFI_RUST_FUTURE_POLL_READY);
+
+        return liftFunc(
+            uniffiRustCallWithError(errorHandler, { status -> completeFunc(rustFuture, status) })
+        )
+    } finally {
+        freeFunc(rustFuture)
+    }
+}
 
 // Public interface members begin here.
 
@@ -1426,6 +1590,11 @@ public interface PerseverusInterface {
     fun `addPurchase`(`purchaseId`: kotlin.String, `plan`: Plan)
     
     /**
+     * Async [`Perseverus::add_purchase`].
+     */
+    suspend fun `addPurchaseAsync`(`purchaseId`: kotlin.String, `plan`: Plan)
+    
+    /**
      * Analyse the inputs of a transaction before broadcast.
      *
      * Coins already graded on this device are answered locally, with no
@@ -1438,6 +1607,11 @@ public interface PerseverusInterface {
     fun `analyzeInputs`(`inputs`: List<InputRef>, `options`: AnalyzeOptions): AnalysisResult
     
     /**
+     * Async [`Perseverus::analyze_inputs`].
+     */
+    suspend fun `analyzeInputsAsync`(`inputs`: List<InputRef>, `options`: AnalyzeOptions): AnalysisResult
+    
+    /**
      * Start a purchase. Show `payment_request` to the user (BOLT11 as a QR
      * code, or open the checkout URL), then poll `purchase_status`.
      *
@@ -1447,9 +1621,19 @@ public interface PerseverusInterface {
     fun `buyTokens`(`method`: PayMethod, `plan`: Plan): Purchase
     
     /**
+     * Async [`Perseverus::buy_tokens`].
+     */
+    suspend fun `buyTokensAsync`(`method`: PayMethod, `plan`: Plan): Purchase
+    
+    /**
      * Current server epoch month (YYYYMM).
      */
     fun `currentMonth`(): kotlin.UInt
+    
+    /**
+     * Async [`Perseverus::current_month`].
+     */
+    suspend fun `currentMonthAsync`(): kotlin.UInt
     
     /**
      * Forget the grades cached on this device. The next analysis of those
@@ -1460,6 +1644,11 @@ public interface PerseverusInterface {
     fun `forgetCachedGrades`()
     
     /**
+     * Async [`Perseverus::forget_cached_grades`].
+     */
+    suspend fun `forgetCachedGradesAsync`()
+    
+    /**
      * Import a pack blob issued elsewhere (e.g. migrated from Sparrow, or
      * restored from a backup). The blob format is shared with Sparrow.
      *
@@ -1468,7 +1657,17 @@ public interface PerseverusInterface {
      */
     fun `importPack`(`blob`: kotlin.ByteArray, `method`: kotlin.String, `spent`: List<kotlin.Boolean>?): PackInfo
     
+    /**
+     * Async [`Perseverus::import_pack`].
+     */
+    suspend fun `importPackAsync`(`blob`: kotlin.ByteArray, `method`: kotlin.String, `spent`: List<kotlin.Boolean>?): PackInfo
+    
     fun `listPacks`(): List<PackInfo>
+    
+    /**
+     * Async [`Perseverus::list_packs`].
+     */
+    suspend fun `listPacksAsync`(): List<PackInfo>
     
     /**
      * Purchases started but not yet redeemed (survive app restarts).
@@ -1476,9 +1675,19 @@ public interface PerseverusInterface {
     fun `pendingPurchases`(): List<kotlin.String>
     
     /**
+     * Async [`Perseverus::pending_purchases`].
+     */
+    suspend fun `pendingPurchasesAsync`(): List<kotlin.String>
+    
+    /**
      * Poll while the user pays: `Paid` means ready to `redeem`.
      */
     fun `purchaseStatus`(`purchaseId`: kotlin.String): PurchaseState
+    
+    /**
+     * Async [`Perseverus::purchase_status`].
+     */
+    suspend fun `purchaseStatusAsync`(`purchaseId`: kotlin.String): PurchaseState
     
     /**
      * Claim a paid purchase: blind fresh tokens, have the server sign them,
@@ -1486,6 +1695,11 @@ public interface PerseverusInterface {
      * (13 for a yearly plan). The claim goes over an isolated Tor circuit.
      */
     fun `redeem`(`purchaseId`: kotlin.String): List<PackInfo>
+    
+    /**
+     * Async [`Perseverus::redeem`].
+     */
+    suspend fun `redeemAsync`(`purchaseId`: kotlin.String): List<PackInfo>
     
     /**
      * The server's OPRF public key (hex), for pinning on first use.
@@ -1497,6 +1711,11 @@ public interface PerseverusInterface {
      * except fetching the current month.
      */
     fun `tokenBalance`(): kotlin.UInt
+    
+    /**
+     * Async [`Perseverus::token_balance`].
+     */
+    suspend fun `tokenBalanceAsync`(): kotlin.UInt
     
     companion object
 }
@@ -1601,6 +1820,31 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
 
     
     /**
+     * Async [`Perseverus::add_purchase`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `addPurchaseAsync`(`purchaseId`: kotlin.String, `plan`: Plan) {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_add_purchase_async(
+                thisPtr,
+                FfiConverterString.lower(`purchaseId`),FfiConverterTypePlan.lower(`plan`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_void(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_void(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_void(future) },
+        // lift function
+        { Unit },
+        
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
+
+    
+    /**
      * Analyse the inputs of a transaction before broadcast.
      *
      * Coins already graded on this device are answered locally, with no
@@ -1624,6 +1868,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
 
     
     /**
+     * Async [`Perseverus::analyze_inputs`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `analyzeInputsAsync`(`inputs`: List<InputRef>, `options`: AnalyzeOptions) : AnalysisResult {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_analyze_inputs_async(
+                thisPtr,
+                FfiConverterSequenceTypeInputRef.lower(`inputs`),FfiConverterTypeAnalyzeOptions.lower(`options`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeAnalysisResult.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
+
+    
+    /**
      * Start a purchase. Show `payment_request` to the user (BOLT11 as a QR
      * code, or open the checkout URL), then poll `purchase_status`.
      *
@@ -1644,6 +1912,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
 
     
     /**
+     * Async [`Perseverus::buy_tokens`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `buyTokensAsync`(`method`: PayMethod, `plan`: Plan) : Purchase {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_buy_tokens_async(
+                thisPtr,
+                FfiConverterTypePayMethod.lower(`method`),FfiConverterTypePlan.lower(`plan`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePurchase.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
+
+    
+    /**
      * Current server epoch month (YYYYMM).
      */
     @Throws(PerseverusException::class)override fun `currentMonth`(): kotlin.UInt {
@@ -1657,6 +1949,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
     )
     }
     
+
+    
+    /**
+     * Async [`Perseverus::current_month`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `currentMonthAsync`() : kotlin.UInt {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_current_month_async(
+                thisPtr,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_u32(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_u32(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_u32(future) },
+        // lift function
+        { FfiConverterUInt.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
 
     
     /**
@@ -1675,6 +1991,31 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
     }
     
     
+
+    
+    /**
+     * Async [`Perseverus::forget_cached_grades`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `forgetCachedGradesAsync`() {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_forget_cached_grades_async(
+                thisPtr,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_void(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_void(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_void(future) },
+        // lift function
+        { Unit },
+        
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
 
     
     /**
@@ -1697,6 +2038,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
     
 
     
+    /**
+     * Async [`Perseverus::import_pack`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `importPackAsync`(`blob`: kotlin.ByteArray, `method`: kotlin.String, `spent`: List<kotlin.Boolean>?) : PackInfo {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_import_pack_async(
+                thisPtr,
+                FfiConverterByteArray.lower(`blob`),FfiConverterString.lower(`method`),FfiConverterOptionalSequenceBoolean.lower(`spent`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePackInfo.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
+
+    
     @Throws(PerseverusException::class)override fun `listPacks`(): List<PackInfo> {
             return FfiConverterSequenceTypePackInfo.lift(
     callWithPointer {
@@ -1708,6 +2073,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
     )
     }
     
+
+    
+    /**
+     * Async [`Perseverus::list_packs`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `listPacksAsync`() : List<PackInfo> {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_list_packs_async(
+                thisPtr,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterSequenceTypePackInfo.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
 
     
     /**
@@ -1727,6 +2116,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
 
     
     /**
+     * Async [`Perseverus::pending_purchases`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `pendingPurchasesAsync`() : List<kotlin.String> {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_pending_purchases_async(
+                thisPtr,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterSequenceString.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
+
+    
+    /**
      * Poll while the user pays: `Paid` means ready to `redeem`.
      */
     @Throws(PerseverusException::class)override fun `purchaseStatus`(`purchaseId`: kotlin.String): PurchaseState {
@@ -1740,6 +2153,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
     )
     }
     
+
+    
+    /**
+     * Async [`Perseverus::purchase_status`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `purchaseStatusAsync`(`purchaseId`: kotlin.String) : PurchaseState {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_purchase_status_async(
+                thisPtr,
+                FfiConverterString.lower(`purchaseId`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePurchaseState.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
 
     
     /**
@@ -1758,6 +2195,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
     )
     }
     
+
+    
+    /**
+     * Async [`Perseverus::redeem`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `redeemAsync`(`purchaseId`: kotlin.String) : List<PackInfo> {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_redeem_async(
+                thisPtr,
+                FfiConverterString.lower(`purchaseId`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterSequenceTypePackInfo.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
 
     
     /**
@@ -1790,6 +2251,30 @@ open class Perseverus: Disposable, AutoCloseable, PerseverusInterface {
     )
     }
     
+
+    
+    /**
+     * Async [`Perseverus::token_balance`].
+     */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `tokenBalanceAsync`() : kotlin.UInt {
+        return uniffiRustCallAsync(
+        callWithPointer { thisPtr ->
+            UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_method_perseverus_token_balance_async(
+                thisPtr,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_u32(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_u32(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_u32(future) },
+        // lift function
+        { FfiConverterUInt.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
 
     
 
@@ -4118,13 +4603,24 @@ public object FfiConverterSequenceTypePrivacyReport: FfiConverterRustBuffer<List
         }
     }
 }
+
+
+
+
+
+
+
+
         /**
          * Check that `transport` sends requests with different circuit tags over
          * different Tor circuits, against `endpoint` (the server's clearnet
          * `https://` address; a `.onion` has no exit relay to compare).
          *
          * Sends `circuits` × 2 requests (`circuits` between 4 and 32; 8 is a good
-         * choice). Blocking: Tor builds a circuit per tag, so it takes a while.
+         * choice). Up to 8 tags are checked at once, each on its own thread, so
+         * `transport.send` is called from several threads at the same time. With 8
+         * tags it takes about as long as building one circuit and making two
+         * requests over it. Blocking; `check_transport_async` is the async version.
          */
     @Throws(PerseverusException::class) fun `checkTransport`(`endpoint`: kotlin.String, `transport`: PerseverusTransport, `circuits`: kotlin.UInt): TransportCheck {
             return FfiConverterTypeTransportCheck.lift(
@@ -4135,6 +4631,42 @@ public object FfiConverterSequenceTypePrivacyReport: FfiConverterRustBuffer<List
     )
     }
     
+
+        /**
+         * Async [`crate::check_transport`].
+         */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `checkTransportAsync`(`endpoint`: kotlin.String, `transport`: PerseverusTransport, `circuits`: kotlin.UInt) : TransportCheck {
+        return uniffiRustCallAsync(
+        UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_func_check_transport_async(FfiConverterString.lower(`endpoint`),FfiConverterTypePerseverusTransport.lower(`transport`),FfiConverterUInt.lower(`circuits`),),
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeTransportCheck.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
+
+        /**
+         * Async [`Perseverus::connect`].
+         */
+    @Throws(PerseverusException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `connectAsync`(`config`: Config) : Perseverus {
+        return uniffiRustCallAsync(
+        UniffiLib.INSTANCE.uniffi_perseverus_sdk_fn_func_connect_async(FfiConverterTypeConfig.lower(`config`),),
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_poll_pointer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_complete_pointer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_perseverus_sdk_rust_future_free_pointer(future) },
+        // lift function
+        { FfiConverterTypePerseverus.lift(it) },
+        // Error FFI converter
+        PerseverusException.ErrorHandler,
+    )
+    }
 
         /**
          * The fewest decoys per input `analyze_inputs` accepts (8 is recommended).
