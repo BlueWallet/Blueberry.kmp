@@ -274,9 +274,11 @@ dependencies {
 
 // The host JVM can't load the Android .so files, so host tests load the desktop Perseverus libraries instead.
 // The Android images are checked by :perseverus PrebuiltLibrariesTest (ABI per folder) and on an emulator.
-// JNA skips the folders that don't exist or hold another OS's library.
+// JNA takes the first folder holding a file with the right name, without checking its CPU, so the host CPU's Mac folder goes first.
 tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
-    val desktopLibs = listOf("linux-x86-64", "darwin-aarch64", "darwin-x86-64", "win32-x86-64")
+    val macLibs = listOf("darwin-aarch64", "darwin-x86-64")
+    val hostMacFirst = if (System.getProperty("os.arch") == "aarch64") macLibs else macLibs.reversed()
+    val desktopLibs = listOf("linux-x86-64") + hostMacFirst + "win32-x86-64"
     systemProperty(
         "jna.library.path",
         desktopLibs.joinToString(File.pathSeparator) { rootProject.file("perseverus/src/jvmMain/resources/$it").path },
