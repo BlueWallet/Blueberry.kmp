@@ -6,9 +6,14 @@ import io.bluewallet.bip324.Networks
 import io.bluewallet.blueberry.storage.createSqliteDatabase
 import io.bluewallet.echalote.Echalote
 import io.bluewallet.headers.MAINNET_HEADER_CONSENSUS
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import qr.ImageTooSmallException
 import qr.QRDecoder
 import kotlin.random.Random
+
+/** Runs the diagnostics off the caller's thread: the first run loads native libraries. */
+suspend fun runVendorLibraryStatus(status: () -> List<String> = ::vendorLibraryStatus): List<String> = withContext(Dispatchers.Default) { status() }
 
 fun vendorLibraryStatus(): List<String> {
     val errors =
@@ -46,6 +51,7 @@ fun vendorLibraryStatus(): List<String> {
                 } catch (_: ImageTooSmallException) {
                 }
             },
+            perseverusStatusLine(),
         )
     return if (errors.isEmpty()) listOf("ok") else errors
 }
@@ -59,4 +65,14 @@ internal fun vendorStatusLine(
         null
     } catch (error: Exception) {
         "$name: ${error.message ?: error.toString()}"
+    }
+
+// Catches Throwable, not Exception: a missing native library is an UnsatisfiedLinkError.
+@Suppress("TooGenericExceptionCaught")
+internal fun perseverusStatusLine(block: () -> Unit = ::checkPerseverus): String? =
+    try {
+        block()
+        null
+    } catch (error: Throwable) {
+        "perseverus: ${error.message ?: error.toString()}"
     }
