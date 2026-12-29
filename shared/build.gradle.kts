@@ -73,12 +73,10 @@ kotlin {
             implementation(libs.androidx.camera.camera2)
             implementation(libs.androidx.camera.lifecycle)
             implementation(libs.androidx.camera.view)
-            implementation(project(":perseverus"))
         }
         jvmMain.dependencies {
             implementation(libs.webcam.capture)
             implementation(libs.slf4j.nop)
-            implementation(project(":perseverus"))
         }
         commonMain {
             kotlin.srcDir(layout.buildDirectory.dir("generated/buildSecrets/kotlin"))
@@ -94,6 +92,7 @@ kotlin {
                 implementation(project(":parse"))
                 implementation(project(":broadcast"))
                 implementation(project(":labels"))
+                implementation(project(":perseverus"))
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.material3)
@@ -126,12 +125,15 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.secp256k1.jni.jvm)
         }
-        getByName("androidHostTest").dependencies {
-            implementation(libs.secp256k1.jni.jvm)
-            // The Android JNA aar has no libjnidispatch for the host JVM; the desktop jar does.
-            implementation(libs.jna)
-            implementation(libs.sqldelight.sqlite.driver)
-            implementation(libs.sqlite.jdbc)
+        getByName("androidHostTest") {
+            resources.srcDir("src/commonMain/composeResources")
+            dependencies {
+                implementation(libs.secp256k1.jni.jvm)
+                // The Android JNA aar has no libjnidispatch for the host JVM; the desktop jar does.
+                implementation(libs.jna)
+                implementation(libs.sqldelight.sqlite.driver)
+                implementation(libs.sqlite.jdbc)
+            }
         }
     }
 }

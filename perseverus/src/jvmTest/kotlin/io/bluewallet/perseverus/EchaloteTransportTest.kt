@@ -5,15 +5,20 @@ import com.btcmedusa.perseverus.TransportException
 import com.btcmedusa.perseverus.TransportRequest
 import io.bluewallet.echalote.Abort
 import io.bluewallet.echalote.StreamResponse
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class EchaloteTransportTest {
     private fun request(
@@ -118,5 +123,103 @@ class EchaloteTransportTest {
         transport.close()
         assertEquals((0 until 8).map { "t$it" }.toSet() + "shared", closed.toSet())
         assertEquals(9, closed.size)
+    }
+
+    @Test
+    fun close_waits_for_in_flight_send_and_does_not_corrupt_reused_tag() {
+        var now = 0L
+        val closed = Collections.synchronizedList(mutableListOf<String>())
+        val firstEntered = CountDownLatch(1)
+        val releaseFirst = CompletableDeferred<Unit>()
+        val secondEntered = CountDownLatch(1)
+        val releaseSecond = CompletableDeferred<Unit>()
+        val calls = AtomicInteger(0)
+        val ok = StreamResponse(200, "OK", emptyMap(), ByteArray(0))
+        val transport =
+            EchaloteTransport(
+                idleCloseMs = 10,
+                nowMs = { now },
+                fetch = { req, _ ->
+                    if (req.circuit == "a") {
+                        when (calls.incrementAndGet()) {
+                            1 -> {
+                                firstEntered.countDown()
+                                releaseFirst.await()
+                            }
+                            2 -> {
+                                secondEntered.countDown()
+                                releaseSecond.await()
+                            }
+                        }
+                    }
+                    ok
+                },
+                closeIsolation = { closed += it },
+            )
+        val pool = Executors.newFixedThreadPool(4)
+        try {
+            val first = pool.submit<Int> { transport.send(request("a")).status.toInt() }
+            assertTrue(firstEntered.await(5, TimeUnit.SECONDS))
+
+            val closer = pool.submit { transport.close() }
+            // Give close() a chance to run while first send is still in flight.
+            Thread.sleep(50)
+            assertFalse(closer.isDone, "close() must wait for in-flight sends")
+            assertEquals(emptyList(), closed.toList(), "in-flight tag must not be closed yet")
+
+            val second = pool.submit<Int> { transport.send(request("a")).status.toInt() }
+            assertTrue(secondEntered.await(5, TimeUnit.SECONDS))
+
+            // Finish first send while second is still in flight, then advance clock past idleCloseMs.
+            releaseFirst.complete(Unit)
+            assertEquals(200, first.get(5, TimeUnit.SECONDS))
+            now = 100
+            // Trigger an idle sweep via another tag; "a" is still in flight and must not be closed.
+            transport.send(request("other"))
+            assertFalse("a" in closed, "live reused tag must not be idle-closed")
+
+            releaseSecond.complete(Unit)
+            assertEquals(200, second.get(5, TimeUnit.SECONDS))
+            closer.get(5, TimeUnit.SECONDS)
+            assertEquals(1, closed.count { it == "a" }, "tag 'a' must be closed exactly once")
+        } finally {
+            releaseFirst.complete(Unit)
+            releaseSecond.complete(Unit)
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun concurrent_and_repeated_close_closes_each_tag_once() {
+        val closed = Collections.synchronizedList(mutableListOf<String>())
+        val closeStarted = CountDownLatch(1)
+        val releaseClose = CompletableDeferred<Unit>()
+        val ok = StreamResponse(200, "OK", emptyMap(), ByteArray(0))
+        val transport =
+            EchaloteTransport(
+                fetch = { _, _ -> ok },
+                closeIsolation = { tag ->
+                    closeStarted.countDown()
+                    releaseClose.await()
+                    closed += tag
+                },
+            )
+        transport.send(request("a"))
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val c1 = pool.submit { transport.close() }
+            assertTrue(closeStarted.await(5, TimeUnit.SECONDS))
+            val c2 = pool.submit { transport.close() }
+            Thread.sleep(50)
+            assertFalse(c2.isDone, "concurrent close() must wait for active close to finish")
+            releaseClose.complete(Unit)
+            c1.get(5, TimeUnit.SECONDS)
+            c2.get(5, TimeUnit.SECONDS)
+            transport.close()
+            assertEquals(listOf("a"), closed.toList())
+        } finally {
+            releaseClose.complete(Unit)
+            pool.shutdownNow()
+        }
     }
 }

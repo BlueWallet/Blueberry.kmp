@@ -53,6 +53,18 @@ class PrebuiltLibrariesTest {
         assertEquals(PE_X86_64, dll.getShort(pe + PE_MACHINE_OFFSET).toInt() and 0xffff, "win32-x86-64: wrong PE machine type")
     }
 
+    @Test
+    fun every_ios_target_holds_a_static_archive() {
+        val magic = "!<arch>\n".encodeToByteArray()
+        for (dir in listOf("ios-arm64", "ios-simulator-arm64")) {
+            val file = File("prebuilt/kmp/ios/$dir/libperseverus_sdk.a")
+            assertTrue(file.isFile && file.length() > magic.size, "$dir: missing static archive")
+            val header = ByteArray(magic.size)
+            file.inputStream().use { it.read(header) }
+            assertTrue(header.contentEquals(magic), "$dir: not a Unix ar static archive")
+        }
+    }
+
     private companion object {
         const val ELF_MAGIC = 0x464c457f
         const val ELF_MACHINE_OFFSET = 18

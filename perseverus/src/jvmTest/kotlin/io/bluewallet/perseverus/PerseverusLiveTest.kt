@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import java.io.File
 import java.net.URI
 import java.nio.file.Files
 import kotlin.test.Test
@@ -47,7 +48,7 @@ class PerseverusLiveTest {
                         dataDir = work.resolve("data").path,
                         transport = Transport.Custom(transport),
                         expectedServerPubkey = null,
-                        provingKeyPath = ensureProvingKey(work.resolve("key").path),
+                        provingKeyPath = writeBundledProvingKey(work.resolve("key")),
                     )
                 timed("connect") { Perseverus.connect(config) }.use { medusa ->
                     log("serverPubkey " + timed("serverPubkey") { medusa.serverPubkey() })
@@ -94,7 +95,7 @@ class PerseverusLiveTest {
                         dataDir = work.resolve("data").path,
                         transport = Transport.Custom(transport),
                         expectedServerPubkey = null,
-                        provingKeyPath = ensureProvingKey(work.resolve("key").path),
+                        provingKeyPath = writeBundledProvingKey(work.resolve("key")),
                     )
                 timed("connect") { Perseverus.connect(config) }.use { medusa ->
                     analyzeAtOnce(medusa, coins, tip)
@@ -174,6 +175,14 @@ class PerseverusLiveTest {
     private fun ms(t0: Long) = (System.nanoTime() - t0) / 1_000_000
 
     private fun log(line: String) = println("perseverus-live: $line")
+
+    private fun writeBundledProvingKey(dir: File): String {
+        dir.mkdirs()
+        val bytes = verifyProvingKey(File("../shared/src/commonMain/composeResources/files/circuit-v11/pk.bin").readBytes())
+        val out = File(dir, "pk.bin")
+        out.writeBytes(bytes)
+        return out.path
+    }
 
     private companion object {
         const val ENDPOINT = "https://api.btcmedusa.com"

@@ -17,18 +17,19 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlin.time.Clock
 
 /**
  * Sends the Perseverus SDK's requests over echalote, one Tor circuit per SDK circuit tag.
  *
  * Every HTTP status comes back as a response; [TransportException.Failed] means no response.
  * A tag's Tor connection is closed once it has had nothing in flight for [idleCloseMs], and
- * [close] closes the rest.
+ * [close] waits for in-flight requests and closes the rest.
  */
 class EchaloteTransport(
     private val defaultTimeoutMs: Long = DEFAULT_TIMEOUT_MS,
     private val idleCloseMs: Long = IDLE_CLOSE_MS,
-    private val nowMs: () -> Long = System::currentTimeMillis,
+    private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val fetch: suspend (TransportRequest, Abort) -> StreamResponse = ::echaloteFetch,
     private val closeIsolation: suspend (String) -> Unit = { Echalote.closeIsolation(it) },
 ) : PerseverusTransport,
@@ -36,6 +37,7 @@ class EchaloteTransport(
     private class Tag(
         var inFlight: Int = 0,
         var lastDoneMs: Long = 0,
+        var drained: CompletableDeferred<Unit>? = null,
     )
 
     private val lock = Mutex()
@@ -45,16 +47,28 @@ class EchaloteTransport(
     // The SDK calls send on its own blocking threads, so runBlocking is the bridge.
     override fun send(request: TransportRequest): TransportResponse =
         runBlocking {
-            begin(request.circuit)
+            val tag = begin(request.circuit)
             try {
                 exchange(request)
             } finally {
-                end(request.circuit)
+                end(tag)
             }
         }
 
-    /** Closes every tag's Tor connection. Call it after the SDK call has returned. */
-    override fun close() = runBlocking { closeTags { true } }
+    /** Waits for in-flight requests to finish and closes every tag's Tor connection. */
+    override fun close() =
+        runBlocking {
+            while (true) {
+                closeTags { it.inFlight == 0 }
+                val waiter =
+                    lock.withLock {
+                        tags.values.firstOrNull { it.inFlight > 0 }?.let { tag ->
+                            tag.drained ?: CompletableDeferred<Unit>().also { tag.drained = it }
+                        } ?: closing.values.firstOrNull()
+                    } ?: return@runBlocking
+                waiter.await()
+            }
+        }
 
     // Anything echalote throws means there is no response. Only a reason string crosses into the SDK.
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
@@ -84,22 +98,27 @@ class EchaloteTransport(
     }
 
     /** Counts the request in, first waiting out a close of the same tag that is under way. */
-    private suspend fun begin(tag: String) {
+    private suspend fun begin(name: String): Tag {
         while (true) {
-            val pending =
+            var pending: CompletableDeferred<Unit>? = null
+            val acquired =
                 lock.withLock {
-                    closing[tag].also { if (it == null) tags.getOrPut(tag, ::Tag).inFlight++ }
-                } ?: return
-            pending.await()
+                    pending = closing[name]
+                    if (pending == null) tags.getOrPut(name, ::Tag).also { it.inFlight++ } else null
+                }
+            if (acquired != null) return acquired
+            pending?.await()
         }
     }
 
-    private suspend fun end(tag: String) {
+    private suspend fun end(tag: Tag) {
         val now = nowMs()
         lock.withLock {
-            tags[tag]?.let {
-                it.inFlight--
-                it.lastDoneMs = now
+            tag.inFlight--
+            tag.lastDoneMs = now
+            if (tag.inFlight == 0) {
+                tag.drained?.complete(Unit)
+                tag.drained = null
             }
         }
         closeTags { it.inFlight == 0 && now - it.lastDoneMs > idleCloseMs }
@@ -108,16 +127,16 @@ class EchaloteTransport(
     private suspend fun closeTags(which: (Tag) -> Boolean) {
         val picked =
             lock.withLock {
-                tags.filterValues(which).keys.associateWith { CompletableDeferred<Unit>() }.onEach { (tag, done) ->
-                    tags.remove(tag)
-                    closing[tag] = done
+                tags.filterValues(which).keys.associateWith { CompletableDeferred<Unit>() }.onEach { (name, done) ->
+                    tags.remove(name)
+                    closing[name] = done
                 }
             }
-        for ((tag, done) in picked) {
+        for ((name, done) in picked) {
             try {
-                runCatching { closeIsolation(tag) }
+                runCatching { closeIsolation(name) }
             } finally {
-                lock.withLock { closing.remove(tag) }
+                lock.withLock { closing.remove(name) }
                 done.complete(Unit)
             }
         }

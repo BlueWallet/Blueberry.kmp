@@ -1,11 +1,14 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
 }
 
-// The native libraries and the generated bindings are built by scripts/perseverus-fetch.sh. Gradle never runs Rust.
+// The native libraries and the generated KMP bindings are installed by scripts/perseverus-fetch.sh. Gradle never runs Rust.
+val sdk = file("prebuilt/kmp")
+
 kotlin {
     jvm()
     android {
@@ -31,19 +34,47 @@ kotlin {
             jvmTarget = JvmTarget.JVM_11
         }
     }
+
+    // One static library per iOS target. The package must be perseverus_sdk.cinterop: nativeMain imports it.
+    mapOf<KotlinNativeTarget, String>(
+        iosArm64() to "ios-arm64",
+        iosSimulatorArm64() to "ios-simulator-arm64",
+    ).forEach { (target, dir) ->
+        target.compilations.getByName("main").cinterops.create("perseverus_sdk") {
+            definitionFile.set(sdk.resolve("cinterop/perseverus_sdk.def"))
+            packageName("perseverus_sdk.cinterop")
+            includeDirs(sdk.resolve("cinterop/headers"))
+            extraOpts("-libraryPath", sdk.resolve("ios/$dir").absolutePath)
+        }
+    }
+
     sourceSets {
-        commonMain.dependencies {
-            implementation(libs.echalote)
-            implementation(libs.kotlinx.coroutines.core)
+        commonMain {
+            kotlin.srcDir(sdk.resolve("kotlin/commonMain"))
+            dependencies {
+                implementation(libs.echalote)
+                implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.atomicfu)
+            }
+        }
+        jvmMain {
+            kotlin.srcDir(sdk.resolve("kotlin/jvmMain"))
+            dependencies {
+                implementation(libs.jna)
+            }
+        }
+        androidMain {
+            kotlin.srcDir(sdk.resolve("kotlin/androidMain"))
+            dependencies {
+                implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
+                implementation(libs.androidx.annotation)
+            }
+        }
+        nativeMain {
+            kotlin.srcDir(sdk.resolve("kotlin/nativeMain"))
         }
         jvmTest.dependencies {
             implementation(libs.kotlin.testJunit)
-        }
-        androidMain.dependencies {
-            implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
-        }
-        jvmMain.dependencies {
-            implementation(libs.jna)
         }
     }
 }
@@ -57,4 +88,7 @@ androidComponents {
 }
 
 // PrebuiltLibrariesTest reads these files, so a change to them must rerun it.
-tasks.named("jvmTest") { inputs.dir("prebuilt/jniLibs") }
+tasks.named("jvmTest") {
+    inputs.dir("prebuilt/jniLibs")
+    inputs.dir("prebuilt/kmp/ios")
+}

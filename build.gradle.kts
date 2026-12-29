@@ -30,12 +30,13 @@ allprojects {
             filter {
                 exclude("**/build/**")
                 exclude("**/generated/**")
+                exclude("**/prebuilt/**")
             }
         }
         tasks.withType<BaseKtLintCheckTask>().configureEach {
             exclude { element: FileTreeElement ->
                 val path = element.file.absolutePath
-                path.contains("/build/") || path.contains("/generated/")
+                path.contains("/build/") || path.contains("/generated/") || path.contains("/prebuilt/")
             }
         }
     }
