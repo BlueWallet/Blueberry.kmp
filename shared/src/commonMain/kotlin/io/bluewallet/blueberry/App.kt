@@ -122,7 +122,7 @@ fun App(databasePath: String) {
             val started = gate is OnboardingGate.Start
             val runtime =
                 remember(databasePath, session, started) {
-                    if (started) PeersRuntime(db) else null
+                    if (started) PeersRuntime(db, perseverusDataDir(databasePath)) else null
                 }
             val scope = rememberCoroutineScope()
             DisposableEffect(runtime) {

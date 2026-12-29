@@ -59,6 +59,7 @@ fun bindPeerSocketEvents(
 
 class PeersRuntime(
     private val db: Database,
+    perseverusDir: String? = null,
 ) {
     val bus: MessageBus = createMessageBus()
     val store: PeerSocketsStore = createPeerSocketsStore()
@@ -68,6 +69,10 @@ class PeersRuntime(
     val blocksStore: BlocksMatchedStore = createBlocksMatchedStore()
     val walletTxsStore: WalletTxsStore = createWalletTxsStore()
     val broadcastStore: BroadcastStore = createBroadcastStore()
+    private val coinPrivacyHolder = lazy { perseverusDir?.let { createCoinPrivacy(db, it) } }
+
+    /** Null without a data folder for Perseverus tokens. */
+    internal val coinPrivacy: CoinPrivacy? get() = coinPrivacyHolder.value
 
     /** Bumps whenever [wallet] is set or cleared, so Compose can retry work that saw a null wallet. */
     var walletRevision by mutableStateOf(0)
@@ -451,6 +456,7 @@ class PeersRuntime(
 
     private fun stopLocked() {
         alive = false
+        if (coinPrivacyHolder.isInitialized()) coinPrivacyHolder.value?.close()
         started = false
         broadcast?.stop()
         broadcast = null

@@ -137,6 +137,7 @@ internal fun CoinGroupSection(
     selectedKeys: Set<String>,
     onToggle: (CoinControlCoin) -> Unit,
     onOpenSheet: ((CoinControlCoin) -> Unit)? = null,
+    badge: (@Composable (CoinControlCoin) -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -191,6 +192,7 @@ internal fun CoinGroupSection(
                         selected = coin.key in selectedKeys,
                         onToggle = { onToggle(coin) },
                         onOpenSheet = onOpenSheet?.let { open -> { open(coin) } },
+                        badge = badge?.let { b -> { b(coin) } },
                     )
                 }
             }
@@ -205,6 +207,7 @@ internal fun CoinControlRow(
     selected: Boolean,
     onToggle: () -> Unit,
     onOpenSheet: (() -> Unit)?,
+    badge: (@Composable () -> Unit)? = null,
 ) {
     val subtitle = coinRowSubtitle(coin)
     val tag = coinRowTag(coin)
@@ -291,6 +294,7 @@ internal fun CoinControlRow(
                 }
             }
         }
+        badge?.invoke()
         Row(
             modifier =
                 Modifier

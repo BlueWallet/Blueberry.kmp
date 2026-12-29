@@ -130,6 +130,11 @@ fun CoinsScreen(
             coinControlSnapshotFrom(snap, feeRateSatPerVb, sendingKeys)
         }
     val filtered = remember(control, filter) { filterCoinControlGroups(control, filter) }
+    val privacy = remember(runtime) { runtime.coinPrivacy?.also { it.load(snap.utxos) } }
+    var reportKey by remember { mutableStateOf<String?>(null) }
+    if (privacy != null) {
+        LaunchedEffect(privacy, snap) { privacy.load(snap.utxos) }
+    }
     LaunchedEffect(control) {
         val live = control.coins.map { it.key }.toSet()
         val unavailable =
@@ -193,7 +198,10 @@ fun CoinsScreen(
                         modifier = Modifier.padding(bottom = CoinOverviewGap - CoinGroupGap),
                         verticalArrangement = Arrangement.spacedBy(CoinOverviewGap),
                     ) {
-                        CoinControlSummary(control)
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            CoinControlSummary(control)
+                            if (privacy != null) CoinPrivacyControls(privacy, snap.utxos)
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
                                 text = coinControlSummaryLine(control),
@@ -228,6 +236,10 @@ fun CoinsScreen(
                                 }
                         },
                         onOpenSheet = { coin -> editingKey = coin.key },
+                        badge =
+                            privacy?.let { p ->
+                                { coin -> p.reports[coin.key]?.let { PrivacyBadge(it.grade) { reportKey = coin.key } } }
+                            },
                     )
                 }
                 alwaysBounceTail(listState)
@@ -296,6 +308,7 @@ fun CoinsScreen(
                 },
             )
         }
+        if (privacy != null) CoinPrivacySheets(privacy, reportKey) { reportKey = null }
         CoinSheetOverlay(
             runtime = runtime,
             db = db,
