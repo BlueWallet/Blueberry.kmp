@@ -81,3 +81,15 @@ assertEquals(AnalyzeOptions(8u, 950_000u), sdk.options)
 - [x] Failing test in `CoinPrivacyTest`: `load()` makes zero connects and zero SDK calls; the first `check` connects, resumes pending purchases, then analyses, and sets the balance. Turn `opening_redeems_paid_pending_purchases` into this.
 - [x] Remove `open()` from `CoinPrivacy` and its `LaunchedEffect` in `CoinsScreen`; resume pending once before the first analysis in `runCheck`.
 - [x] Review loop, then `:shared:jvmTest :shared:testAndroidHostTest :shared:compileCommonMainKotlinMetadata ktlintCheck detekt :androidApp:assembleDebug`. No emulator run.
+
+## Follow-up 2026-12-30: expanded report sheet and colored urgency pills
+
+Work in `/workspace/blueberry-perseverus`. No commits, pushes or stashes.
+
+- [x] **Red:** Update `urgency_labels_are_readable` in `shared/src/commonTest/kotlin/io/bluewallet/blueberry/CoinPrivacyTest.kt` to expect "Act now", "Act soon", "When convenient", "Looks good", "For info", and the unchanged unknown fallback "Later". Run `./gradlew :shared:jvmTest --tests io.bluewallet.blueberry.CoinPrivacyTest --no-daemon` and see the label assertions fail.
+- [x] **Pills:** In `CoinPrivacy.kt`, map the five known values in `urgencyLabel` and keep the capitalized fallback. In `CoinSheetModel.kt`, add `Red`, `Amber` and `Green` to `SheetChipKind`. In `CoinSheetUi.kt`, give those kinds theme-aware colors while leaving existing kinds unchanged. In `CoinPrivacyUi.kt`, pass the matching kind to `SheetChipView`, only when the urgency is not blank.
+- [x] **Sheet:** Add `startExpanded: Boolean = false` before `content` to `PlatformModalSheet` in `ui/PlatformSheet.kt` and to its Android, JVM and iOS actuals (defaults only on the expect), and to `MaterialModalSheet`. Pass `skipPartiallyExpanded = startExpanded` to `rememberModalBottomSheetState`. On iOS, when true, set `sheet.detents` to `listOf(UISheetPresentationControllerDetent.largeDetent())` and `sheet.selectedDetentIdentifier` to `UISheetPresentationControllerDetentIdentifierLarge`; otherwise keep the current medium and large detents.
+- [x] Give the private `PrivacySheet` the same default-false flag and enable it only for "Privacy grade".
+- [x] Run the focused test and see it pass. Run review-loop and fix valid findings.
+- [x] Run `:shared:jvmTest :shared:testAndroidHostTest ktlintCheck detekt :androidApp:assembleDebug`, and check iOS compilation feasibility.
+- [x] One Limrun emulator run with a temporary fake SDK: save screenshots to `/workspace/blueberry-perseverus-logs/sheet-pill/`, back up app data, delete the emulator, and remove every fake-SDK change.

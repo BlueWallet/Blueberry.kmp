@@ -58,6 +58,7 @@ actual fun PlatformModalSheet(
     onDismiss: () -> Unit,
     background: Color,
     dark: Boolean,
+    startExpanded: Boolean,
     content: @Composable (close: SheetClose) -> Unit,
 ) {
     val host = LocalUIViewController.current
@@ -83,8 +84,13 @@ actual fun PlatformModalSheet(
         controller.modalPresentationStyle = UIModalPresentationPageSheet
         session.style(dark, background)
         controller.sheetPresentationController?.let { sheet ->
-            sheet.detents = listOf(UISheetPresentationControllerDetent.mediumDetent(), UISheetPresentationControllerDetent.largeDetent())
-            sheet.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierMedium
+            if (startExpanded) {
+                sheet.detents = listOf(UISheetPresentationControllerDetent.largeDetent())
+                sheet.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge
+            } else {
+                sheet.detents = listOf(UISheetPresentationControllerDetent.mediumDetent(), UISheetPresentationControllerDetent.largeDetent())
+                sheet.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierMedium
+            }
             sheet.prefersGrabberVisible = true
         }
         controller.presentationController?.delegate = session
@@ -173,7 +179,13 @@ private class SheetSession(
     /** True once the sheet is resting on the large detent, so the body may leave the top. */
     fun contentMayScroll(): Boolean {
         val sheet = controller?.sheetPresentationController
-        val atLarge = sheet?.selectedDetentIdentifier == UISheetPresentationControllerDetentIdentifierLarge
+        // UIKit reports no selection by default; a sheet with a single detent rests on it.
+        val atLarge =
+            sheet != null &&
+                (
+                    sheet.selectedDetentIdentifier == UISheetPresentationControllerDetentIdentifierLarge ||
+                        (sheet.selectedDetentIdentifier == null && sheet.detents.size == 1)
+                )
         return scrollHeldAt.elapsedNow() >= sheetExpandSettle && atLarge
     }
 

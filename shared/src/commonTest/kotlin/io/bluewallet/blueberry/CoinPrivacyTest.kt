@@ -98,11 +98,11 @@ class CoinPrivacyTest {
 
     @Test
     fun urgency_labels_are_readable() {
-        assertEquals("Immediate", urgencyLabel("immediate"))
-        assertEquals("Soon", urgencyLabel("soon"))
+        assertEquals("Act now", urgencyLabel("immediate"))
+        assertEquals("Act soon", urgencyLabel("soon"))
         assertEquals("When convenient", urgencyLabel("when-convenient"))
-        assertEquals("Positive", urgencyLabel("positive"))
-        assertEquals("Neutral", urgencyLabel("neutral"))
+        assertEquals("Looks good", urgencyLabel("positive"))
+        assertEquals("For info", urgencyLabel("neutral"))
         assertEquals("Later", urgencyLabel("later"))
     }
 

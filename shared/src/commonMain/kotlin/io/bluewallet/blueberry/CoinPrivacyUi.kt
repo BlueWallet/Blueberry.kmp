@@ -122,7 +122,7 @@ internal fun CoinPrivacySheets(
     onCloseReport: () -> Unit,
 ) {
     val report = reportKey?.let { privacy.reports[it] }
-    if (report != null) PrivacySheet("Privacy grade", onCloseReport) { ReportBody(report) }
+    if (report != null) PrivacySheet("Privacy grade", onCloseReport, startExpanded = true) { ReportBody(report) }
     val buying = privacy.buying
     if (buying != null) PrivacySheet("Buy privacy tokens", privacy::closeBuy) { BuyBody(privacy, buying) }
 }
@@ -131,9 +131,10 @@ internal fun CoinPrivacySheets(
 private fun PrivacySheet(
     title: String,
     onDismiss: () -> Unit,
+    startExpanded: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    PlatformModalSheet(onDismiss = onDismiss, background = SheetPalette.sheet, dark = LocalDarkPalette.current) { close ->
+    PlatformModalSheet(onDismiss = onDismiss, background = SheetPalette.sheet, dark = LocalDarkPalette.current, startExpanded = startExpanded) { close ->
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             PlatformSheetHeader(title = title, onClose = { close {} }, action = null)
             Column(
@@ -161,7 +162,16 @@ private fun ReportBody(report: SavedPrivacyReport) {
     report.primaryRecommendation?.let {
         SheetCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (it.urgency.isNotBlank()) SheetChipView(SheetChip(urgencyLabel(it.urgency), SheetChipKind.Neutral))
+                if (it.urgency.isNotBlank()) {
+                    val kind =
+                        when (it.urgency) {
+                            "immediate" -> SheetChipKind.Red
+                            "soon" -> SheetChipKind.Amber
+                            "positive" -> SheetChipKind.Green
+                            else -> SheetChipKind.Neutral
+                        }
+                    SheetChipView(SheetChip(urgencyLabel(it.urgency), kind))
+                }
                 SheetText(it.headline, size = 16.sp, color = SheetPalette.text, weight = FontWeight.SemiBold)
                 SheetText(it.detail, size = 14.sp, color = SheetPalette.soft)
             }

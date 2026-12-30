@@ -62,3 +62,12 @@ Send flow integration, card payments, backing up the token folder.
 - Until then the button reads just "Check privacy", with no balance. After the first connection it shows "Check privacy · N tokens" for the rest of the session.
 - Resuming `pendingPurchases()` (check status, redeem paid ones, never start a check on its own) moves to that first tap, before the analysis. A failed redeem there is shown as an error, as it is when a check runs out of tokens, so the user isn't asked to pay twice.
 - Unchanged: when a check runs out of tokens, it first tries to redeem earlier paid purchases, then opens the buy sheet.
+
+## Follow-up 2026-12-30
+
+Approved by the user.
+
+1. **Report sheet opens fully expanded.** `PlatformModalSheet` (expect, Android, JVM, iOS) and `MaterialModalSheet` get an opt-in `startExpanded: Boolean = false`. Only the "Privacy grade" sheet enables it. Material uses `rememberModalBottomSheetState(skipPartiallyExpanded = true)`, so one Back press closes the sheet. iOS uses only the large detent, selected from the start, and keeps the existing scroll gate. The buy sheet, `CoinSheetHost`, `TxDetailFacts` and every other sheet keep their current behaviour.
+2. **Urgency pill.** `immediate` → "Act now" (red), `soon` → "Act soon" (amber), `when-convenient` → "When convenient" (grey), `positive` → "Looks good" (green), `neutral` → "For info" (grey). Unknown values stay capitalized as before and grey; blank values show no pill. The pill reuses `SheetChipView` with dedicated colored kinds, whose text meets contrast requirements in light and dark themes. Existing coin chips keep their appearance.
+
+Approaches considered: expanding every sheet (changes unrelated screens) or building a separate native report sheet (duplicates code). The opt-in flag is the smallest change limited to the report sheet.

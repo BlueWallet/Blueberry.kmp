@@ -348,7 +348,11 @@ private suspend fun attempt(block: suspend () -> Unit): Throwable? =
 /** Label for a recommendation's urgency: immediate | soon | when-convenient | positive | neutral. */
 internal fun urgencyLabel(urgency: String): String =
     when (urgency) {
+        "immediate" -> "Act now"
+        "soon" -> "Act soon"
         "when-convenient" -> "When convenient"
+        "positive" -> "Looks good"
+        "neutral" -> "For info"
         else -> urgency.replaceFirstChar { it.uppercase() }
     }
 
