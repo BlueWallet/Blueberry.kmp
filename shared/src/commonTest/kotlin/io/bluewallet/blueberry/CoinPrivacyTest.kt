@@ -221,6 +221,41 @@ class CoinPrivacyTest {
         }
 
     @Test
+    fun failed_status_of_an_earlier_purchase_shows_retry_and_is_resumed_next_time() =
+        runBlocking<Unit> {
+            sdk.balance = 0
+            sdk.pending += "ln_old"
+            sdk.statusError = PerseverusException.Network("timed out")
+            val privacy = privacy()
+
+            privacy.check(listOf(coin("a:0", 900_000))).join()
+
+            assertNull(privacy.buying)
+            assertTrue(assertNotNull(privacy.message).retryable)
+            assertTrue(sdk.analyzed.isEmpty())
+
+            sdk.statusError = null
+            sdk.states = ArrayDeque(listOf(PurchaseState.PAID))
+            privacy.check(listOf(coin("a:0", 900_000))).join()
+
+            assertEquals(listOf("ln_old"), sdk.redeemed)
+            assertEquals("C", privacy.reports["a:0"]?.grade)
+        }
+
+    @Test
+    fun purchase_whose_status_fails_permanently_does_not_block_the_check() =
+        runBlocking<Unit> {
+            sdk.pending += "ln_gone"
+            sdk.statusError = PerseverusException.Server(404u, "not_found: unknown purchase")
+            val privacy = privacy()
+
+            privacy.check(listOf(coin("a:0", 900_000))).join()
+
+            assertNull(privacy.message)
+            assertEquals("C", privacy.reports["a:0"]?.grade)
+        }
+
+    @Test
     fun network_errors_are_retryable_and_others_are_readable() =
         runBlocking<Unit> {
             val privacy = privacy()
@@ -313,7 +348,12 @@ private class FakePrivacySdk : PrivacySdk {
         return pending.toList()
     }
 
-    override suspend fun status(purchaseId: String) = states.removeFirstOrNull() ?: PurchaseState.EXPIRED
+    var statusError: Exception? = null
+
+    override suspend fun status(purchaseId: String): PurchaseState {
+        statusError?.let { throw it }
+        return states.removeFirstOrNull() ?: PurchaseState.EXPIRED
+    }
 
     override suspend fun redeem(purchaseId: String) {
         calls += "redeem"

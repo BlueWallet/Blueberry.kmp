@@ -18,7 +18,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -197,12 +199,15 @@ internal class CoinPrivacy(
     }
 
     private suspend fun sdk(): PrivacySdk =
-        sdk ?: connect().also {
-            if (closed) {
-                it.close()
-                throw CancellationException("closed")
+        sdk ?: withContext(NonCancellable) {
+            // Stored before cancellation is observed, so close() can always close it.
+            connect().also {
+                sdk = it
+                if (closed) it.close()
             }
-            sdk = it
+        }.also {
+            currentCoroutineContext().ensureActive()
+            if (closed) throw CancellationException("closed")
         }
 
     private suspend fun runCheck(coins: List<WalletUtxoRow>) {
@@ -262,7 +267,10 @@ internal class CoinPrivacy(
         for (id in sdk.pending()) {
             if (id in finished) continue
             var state = PurchaseState.PENDING
-            attempt { state = sdk.status(id) }
+            val statusError = attempt { state = sdk.status(id) }
+            // Tor hiccups and server trouble are retried on the next check; a permanent error (e.g. 404) skips the purchase.
+            if (statusError != null && statusError.isTransient()) throw statusError
+            if (statusError != null) finished += id
             when (state) {
                 // A failed redeem is thrown, so the user isn't asked to pay twice.
                 PurchaseState.PAID -> {
@@ -321,6 +329,11 @@ internal class CoinPrivacy(
     }
 }
 
+/** Tor failures, rate limiting and server errors may pass on a retry; other errors are permanent for that purchase. */
+private fun Throwable.isTransient(): Boolean =
+    this is PerseverusException.Network ||
+        (this is PerseverusException.Server && (status.toInt() == 429 || status.toInt() in 500..599))
+
 private fun savedReport(report: PrivacyReport): SavedPrivacyReport? {
     val grade = report.grade
     if (report.status != ReportStatus.GRADED || grade == null) return null
@@ -360,7 +373,8 @@ internal fun urgencyLabel(urgency: String): String =
 internal fun privacyMessage(error: Throwable): PrivacyMessage =
     when (error) {
         is PerseverusException.Network -> PrivacyMessage("Couldn't reach the privacy service over Tor", retryable = true)
-        is PerseverusException.Server -> PrivacyMessage("The privacy service returned an error (${error.status})")
+        is PerseverusException.Server ->
+            PrivacyMessage("The privacy service returned an error (${error.status})", retryable = error.isTransient())
         is PerseverusException.Verification -> PrivacyMessage("The privacy service's answer couldn't be verified")
         is PerseverusException.InsufficientTokens -> PrivacyMessage("Not enough tokens")
         is PerseverusException.NotPaid -> PrivacyMessage("The invoice hasn't been paid yet")

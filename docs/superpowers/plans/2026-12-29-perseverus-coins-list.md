@@ -93,3 +93,16 @@ Work in `/workspace/blueberry-perseverus`. No commits, pushes or stashes.
 - [x] Run the focused test and see it pass. Run review-loop and fix valid findings.
 - [x] Run `:shared:jvmTest :shared:testAndroidHostTest ktlintCheck detekt :androidApp:assembleDebug`, and check iOS compilation feasibility.
 - [x] One Limrun emulator run with a temporary fake SDK: save screenshots to `/workspace/blueberry-perseverus-logs/sheet-pill/`, back up app data, delete the emulator, and remove every fake-SDK change.
+
+
+## Follow-up 2026-12-30: Glados findings 2, 3 and 8
+
+Work in /workspace/blueberry-perseverus. No commits, pushes or stashes. Do not touch findings 1, 4, 5, 6, 7.
+
+- [x] **Red 2:** In CoinPrivacyTest, add a statusError to FakePrivacySdk. Test that a Network error while checking an earlier pending purchase shows a retryable message, opens no buy sheet, and that the next check redeems the paid purchase. Test that a status Server 404 is skipped and the check still grades. Run ./gradlew :shared:jvmTest --tests io.bluewallet.blueberry.CoinPrivacyTest --no-daemon and see the Network test fail.
+- [x] **Green 2:** In CoinPrivacy.kt, surface only Network, 429 and 5xx status errors with a plain range check, show them with Retry, and skip other status errors for this run.
+- [x] **3:** In PerseverusClient.kt, hold one process-wide mutex for the lifetime of an SDK instance, releasing it if any part of connect fails. Run blocking SDK calls and connect in a detached scope so a cancelled caller does not continue past them. Wait for calls in flight before releasing the mutex, and make a second close() return early. Restore CoinPrivacy's private fields.
+- [x] **Test 3:** In PerseverusLifetimeTest, test that a cancelled caller does not continue after an in-flight call and that the call still finishes.
+- [x] **8:** Add :perseverus:jvmTest to the jvm job in .github/workflows/test.yml.
+- [x] Run review-loop and fix valid findings.
+- [x] Run :perseverus:jvmTest :shared:jvmTest :shared:testAndroidHostTest ktlintCheck detekt :androidApp:assembleDebug :shared:compileCommonMainKotlinMetadata :shared:compileKotlinIosSimulatorArm64.
