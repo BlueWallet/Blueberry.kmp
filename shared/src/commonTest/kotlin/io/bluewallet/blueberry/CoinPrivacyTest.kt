@@ -194,6 +194,11 @@ class CoinPrivacyTest {
             assertNull(assertNotNull(privacy.buying).purchase)
             assertNotNull(privacy.buying?.error)
             assertTrue(sdk.redeemed.isEmpty())
+
+            val restarted = privacy()
+            restarted.check(listOf(coin("a:0", 900_000))).join()
+            assertEquals(listOf("ln_fake"), sdk.statusCalls)
+            assertNotNull(restarted.buying)
         }
 
     @Test
@@ -253,6 +258,49 @@ class CoinPrivacyTest {
 
             assertNull(privacy.message)
             assertEquals("C", privacy.reports["a:0"]?.grade)
+        }
+
+    @Test
+    fun expired_and_redeemed_purchases_are_remembered_as_hashes_after_a_restart() =
+        runBlocking<Unit> {
+            sdk.pending += listOf("ln_expired_old", "ln_redeemed_old")
+            sdk.states = ArrayDeque(listOf(PurchaseState.EXPIRED, PurchaseState.REDEEMED))
+            privacy().check(listOf(coin("a:0", 900_000))).join()
+            assertEquals(listOf("ln_expired_old", "ln_redeemed_old"), sdk.statusCalls)
+
+            val restarted = privacy()
+            restarted.check(listOf(coin("b:0", 900_000))).join()
+
+            assertEquals(listOf("ln_expired_old", "ln_redeemed_old"), sdk.statusCalls)
+            assertEquals("C", restarted.reports["b:0"]?.grade)
+            assertFalse(store.values.any { (key, value) -> "ln_expired_old" in key + value || "ln_redeemed_old" in key + value })
+        }
+
+    @Test
+    fun not_found_purchase_is_rechecked_after_a_restart() =
+        runBlocking<Unit> {
+            sdk.pending += "ln_gone"
+            sdk.statusError = PerseverusException.Server(404u, "not_found: unknown purchase")
+
+            privacy().check(listOf(coin("a:0", 900_000))).join()
+            privacy().check(listOf(coin("b:0", 900_000))).join()
+
+            assertEquals(listOf("ln_gone", "ln_gone"), sdk.statusCalls)
+        }
+
+    @Test
+    fun unreadable_saved_purchases_are_treated_as_empty() =
+        runBlocking<Unit> {
+            store.set("perseverus_finished_purchases", "not json")
+            sdk.balance = 0
+            sdk.pending += "ln_old"
+            sdk.states = ArrayDeque(listOf(PurchaseState.PAID))
+
+            val privacy = privacy()
+            privacy.check(listOf(coin("a:0", 900_000))).join()
+
+            assertNull(privacy.message)
+            assertEquals(listOf("ln_old"), sdk.redeemed)
         }
 
     @Test
@@ -349,8 +397,10 @@ private class FakePrivacySdk : PrivacySdk {
     }
 
     var statusError: Exception? = null
+    val statusCalls = mutableListOf<String>()
 
     override suspend fun status(purchaseId: String): PurchaseState {
+        statusCalls += purchaseId
         statusError?.let { throw it }
         return states.removeFirstOrNull() ?: PurchaseState.EXPIRED
     }

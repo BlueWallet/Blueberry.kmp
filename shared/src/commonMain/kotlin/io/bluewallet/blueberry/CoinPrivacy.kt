@@ -13,6 +13,7 @@ import com.btcmedusa.perseverus.Purchase
 import com.btcmedusa.perseverus.PurchaseState
 import com.btcmedusa.perseverus.ReportStatus
 import io.bluewallet.blueberry.storage.KeyValueRepository
+import io.bluewallet.perseverus.sha256Hex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -101,6 +102,7 @@ internal data class BuyState(
 )
 
 private const val REPORT_KEY_PREFIX = "perseverus_report:"
+private const val FINISHED_PURCHASES_KEY = "perseverus_finished_purchases"
 private const val DECOYS_PER_INPUT = 8u
 private val reportJson = Json { ignoreUnknownKeys = true }
 
@@ -142,8 +144,22 @@ internal class CoinPrivacy(
     private var buyJob: Job? = null
     private var resumed = false
 
-    // The SDK keeps expired purchases in its pending list; skip them for the rest of this run.
+    // Purchases whose status failed for this run; the next start asks again.
     private val finished = mutableSetOf<String>()
+
+    // The SDK keeps expired purchases in its pending list. Purchase ids are bearer credentials, so only hashes are saved.
+    private val savedFinished: MutableSet<String> by lazy {
+        runCatching {
+            val saved = store.get(FINISHED_PURCHASES_KEY)
+            if (saved == null) mutableSetOf() else Json.decodeFromString<MutableSet<String>>(saved)
+        }.getOrDefault(mutableSetOf())
+    }
+
+    private fun rememberFinished(id: String) {
+        if (savedFinished.add(sha256Hex(id.encodeToByteArray()))) {
+            store.set(FINISHED_PURCHASES_KEY, Json.encodeToString(savedFinished.toList()))
+        }
+    }
 
     /** Reads saved grades. Never touches the SDK. */
     fun load(coins: List<WalletUtxoRow>) {
@@ -265,7 +281,7 @@ internal class CoinPrivacy(
     private suspend fun resumePending(sdk: PrivacySdk): Boolean {
         var redeemed = false
         for (id in sdk.pending()) {
-            if (id in finished) continue
+            if (id in finished || sha256Hex(id.encodeToByteArray()) in savedFinished) continue
             var state = PurchaseState.PENDING
             val statusError = attempt { state = sdk.status(id) }
             // Tor hiccups and server trouble are retried on the next check; a permanent error (e.g. 404) skips the purchase.
@@ -277,7 +293,7 @@ internal class CoinPrivacy(
                     withContext(NonCancellable) { sdk.redeem(id) }
                     redeemed = true
                 }
-                PurchaseState.EXPIRED, PurchaseState.REDEEMED -> finished += id
+                PurchaseState.EXPIRED, PurchaseState.REDEEMED -> rememberFinished(id)
                 PurchaseState.PENDING -> Unit
             }
         }
@@ -319,7 +335,7 @@ internal class CoinPrivacy(
             }
         }
         if (!paid) {
-            finished += id
+            rememberFinished(id)
             buying = BuyState(needed, error = "This invoice expired. Pick a plan to get a new one.")
             return
         }

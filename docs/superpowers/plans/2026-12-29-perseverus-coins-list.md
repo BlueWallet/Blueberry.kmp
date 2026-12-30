@@ -106,3 +106,12 @@ Work in /workspace/blueberry-perseverus. No commits, pushes or stashes. Do not t
 - [x] **8:** Add :perseverus:jvmTest to the jvm job in .github/workflows/test.yml.
 - [x] Run review-loop and fix valid findings.
 - [x] Run :perseverus:jvmTest :shared:jvmTest :shared:testAndroidHostTest ktlintCheck detekt :androidApp:assembleDebug :shared:compileCommonMainKotlinMetadata :shared:compileKotlinIosSimulatorArm64.
+
+## Follow-up 2026-12-30: remember expired and redeemed purchases
+
+No commits or pushes.
+
+- [x] **Red:** Add tests to shared/src/commonTest/kotlin/io/bluewallet/blueberry/CoinPrivacyTest.kt: a second CoinPrivacy on the same store doesn't query an expired or redeemed purchase, including one that expired during invoice polling; the raw ids aren't stored; a 404 is rechecked after a restart. Run ./gradlew :shared:jvmTest --tests io.bluewallet.blueberry.CoinPrivacyTest --no-daemon and see them fail.
+- [x] **Green:** In CoinPrivacy.kt, persist SHA-256 hashes of EXPIRED and REDEEMED purchases under one keyValue key in both paths, skip saved hashes in resumePending, and fall back to an empty set if the saved value is unreadable.
+- [x] Run the focused tests, then review-loop, fixing valid findings.
+- [x] Run :shared:jvmTest, ktlintCheck and detekt.
