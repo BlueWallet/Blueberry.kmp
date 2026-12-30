@@ -140,6 +140,9 @@ internal fun SheetChipView(chip: SheetChip) {
             SheetChipKind.Group, SheetChipKind.Frozen -> SheetPalette.blue to SheetPalette.blueFill
             SheetChipKind.Solo -> SheetPalette.green to SheetPalette.greenFill
             SheetChipKind.Dust -> SheetPalette.amber to SheetPalette.amberFill
+            SheetChipKind.Red -> if (LocalDarkPalette.current) Color(0xFFFF8A80) to Color(0xFF3D1F1F) else Color(0xFFB0001A) to Color(0xFFFBE0E2)
+            SheetChipKind.Amber -> if (LocalDarkPalette.current) SheetPalette.amber to SheetPalette.amberFill else Color(0xFF7F4A09) to SheetPalette.amberFill
+            SheetChipKind.Green -> if (LocalDarkPalette.current) SheetPalette.green to SheetPalette.greenFill else Color(0xFF166B4F) to SheetPalette.greenFill
         }
     val shape = RoundedCornerShape(14.dp)
     Box(

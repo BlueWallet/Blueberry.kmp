@@ -92,6 +92,7 @@ kotlin {
                 implementation(project(":parse"))
                 implementation(project(":broadcast"))
                 implementation(project(":labels"))
+                implementation(project(":perseverus"))
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.material3)
@@ -124,10 +125,15 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.secp256k1.jni.jvm)
         }
-        getByName("androidHostTest").dependencies {
-            implementation(libs.secp256k1.jni.jvm)
-            implementation(libs.sqldelight.sqlite.driver)
-            implementation(libs.sqlite.jdbc)
+        getByName("androidHostTest") {
+            resources.srcDir("src/commonMain/composeResources")
+            dependencies {
+                implementation(libs.secp256k1.jni.jvm)
+                // The Android JNA aar has no libjnidispatch for the host JVM; the desktop jar does.
+                implementation(libs.jna)
+                implementation(libs.sqldelight.sqlite.driver)
+                implementation(libs.sqlite.jdbc)
+            }
         }
     }
 }
@@ -266,4 +272,17 @@ tasks
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+// The host JVM can't load the Android .so files, so host tests load the desktop Perseverus libraries instead.
+// The Android images are checked by :perseverus PrebuiltLibrariesTest (ABI per folder) and on an emulator.
+// JNA takes the first folder holding a file with the right name, without checking its CPU, so the host CPU's Mac folder goes first.
+tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
+    val macLibs = listOf("darwin-aarch64", "darwin-x86-64")
+    val hostMacFirst = if (System.getProperty("os.arch") == "aarch64") macLibs else macLibs.reversed()
+    val desktopLibs = listOf("linux-x86-64") + hostMacFirst + "win32-x86-64"
+    systemProperty(
+        "jna.library.path",
+        desktopLibs.joinToString(File.pathSeparator) { rootProject.file("perseverus/src/jvmMain/resources/$it").path },
+    )
 }

@@ -37,7 +37,8 @@ val LocalSheetScrollEnabled = staticCompositionLocalOf { true }
 
 /**
  * The platform's own modal sheet while composed: a UIKit page sheet on iOS, Material
- * `ModalBottomSheet` elsewhere. [onDismiss] runs once the user dismisses it (swipe, scrim, back)
+ * `ModalBottomSheet` elsewhere. With [startExpanded] it opens at full height.
+ * [onDismiss] runs once the user dismisses it (swipe, scrim, back)
  * or after [SheetClose] finishes. Content gets the [dark] palette whatever the app theme is.
  */
 @Composable
@@ -45,6 +46,7 @@ expect fun PlatformModalSheet(
     onDismiss: () -> Unit,
     background: Color,
     dark: Boolean,
+    startExpanded: Boolean = false,
     content: @Composable (close: SheetClose) -> Unit,
 )
 
@@ -75,9 +77,10 @@ internal fun MaterialModalSheet(
     onDismiss: () -> Unit,
     background: Color,
     dark: Boolean,
+    startExpanded: Boolean = false,
     content: @Composable (close: SheetClose) -> Unit,
 ) {
-    val state = rememberModalBottomSheetState()
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = startExpanded)
     val scope = rememberCoroutineScope()
     val latestDismiss by rememberUpdatedState(onDismiss)
     val closing = remember { booleanArrayOf(false) }

@@ -11,6 +11,9 @@ enum class SheetChipKind {
     Solo,
     Frozen,
     Dust,
+    Red,
+    Amber,
+    Green,
 }
 
 data class SheetChip(

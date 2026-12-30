@@ -9,8 +9,9 @@ actual fun PlatformModalSheet(
     onDismiss: () -> Unit,
     background: Color,
     dark: Boolean,
+    startExpanded: Boolean,
     content: @Composable (close: SheetClose) -> Unit,
-) = MaterialModalSheet(onDismiss, background, dark, content)
+) = MaterialModalSheet(onDismiss, background, dark, startExpanded, content)
 
 @Suppress("UnusedParameter")
 @Composable

@@ -87,7 +87,7 @@ jobs:
         include:
           - name: jvm
             os: ubuntu-latest
-            gradle: :storage:jvmTest :wallet:jvmTest :shared:jvmTest
+            gradle: :storage:jvmTest :wallet:jvmTest :shared:jvmTest :perseverus:jvmTest
           - name: androidHost
             os: ubuntu-latest
             gradle: :wallet:testAndroidHostTest :shared:testAndroidHostTest

@@ -1,0 +1,2 @@
+headers = perseverus_sdk.h
+staticLibraries = libperseverus_sdk.a
